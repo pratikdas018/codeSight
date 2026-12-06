@@ -9,9 +9,9 @@ const highlightCode = (source: string) =>
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(COMMENTS, '<span class="text-[#6f8a71]">$1</span>')
+    .replace(COMMENTS, '<span class="text-[var(--cs-text-subtle)]">$1</span>')
     .replace(STRINGS, '<span class="text-[#a8f5ff]">$1</span>')
-    .replace(KEYWORDS, '<span class="text-[#72ff70]">$1</span>');
+    .replace(KEYWORDS, '<span class="text-[var(--cs-primary-bright)]">$1</span>');
 
 export const CodePreviewDialog = ({
   open,
@@ -32,7 +32,7 @@ export const CodePreviewDialog = ({
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
-      <div className="mt-4 overflow-hidden rounded-2xl border border-[var(--cs-border)] bg-[#050505]">
+      <div className="mt-4 overflow-hidden rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-bg)]">
         <pre
           className="max-h-[60vh] overflow-auto p-5 font-mono text-sm leading-7 text-[var(--cs-text)]"
           dangerouslySetInnerHTML={{ __html: highlightCode(code) }}

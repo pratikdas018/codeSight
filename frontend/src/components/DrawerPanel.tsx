@@ -58,7 +58,7 @@ export const DrawerPanel = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[90] flex justify-end bg-[rgba(3,5,3,0.72)] backdrop-blur-sm"
+          className="fixed inset-0 z-[90] flex justify-end bg-[var(--cs-surface)] backdrop-blur-sm"
           onClick={onClose}
         >
           <motion.section
@@ -69,12 +69,12 @@ export const DrawerPanel = ({
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: 32, opacity: 0.96 }}
             transition={{ duration: 0.22, ease: "easeOut" }}
-            className="flex h-full w-full max-w-[min(36rem,100vw)] flex-col border-l border-[var(--cs-border)] bg-[linear-gradient(180deg,rgba(10,13,10,0.98),rgba(6,8,6,0.98))] shadow-[-22px_0_60px_rgba(0,0,0,0.45)]"
+            className="flex h-full w-full max-w-[min(36rem,100vw)] flex-col border-l border-[var(--cs-border)] bg-[var(--cs-surface)] shadow-[-22px_0_60px_rgba(0,0,0,0.45)]"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="border-b border-[var(--cs-border)] px-5 py-4">
               <div className="flex items-start gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[rgba(114,255,112,0.16)] bg-[rgba(114,255,112,0.08)] text-[var(--cs-primary-bright)]">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)]">
                   <span className="material-symbols-outlined text-[20px]">{icon}</span>
                 </div>
                 <div className="min-w-0 flex-1">

@@ -8,6 +8,7 @@ backend/generated
 backend/prisma/*.db
 backend/prisma/*.db-*
 coverage
+artifacts/
 .DS_Store
 electron/dist
 tmp_pkg_snapshot.txt

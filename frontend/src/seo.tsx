@@ -3,9 +3,9 @@ import { useLocation } from "react-router-dom";
 import { BRAND } from "./brand";
 
 const PRODUCTION_SITE_URL = "https://algoloom-code.vercel.app";
-const DEFAULT_TITLE = `${BRAND.name} — Interactive Code Learning Platform`;
+const DEFAULT_TITLE = `${BRAND.name} — Interactive Code Visualizer, Algorithms & Developer Playground`;
 const DEFAULT_DESCRIPTION =
-  `${BRAND.tagline} Learn programming, visualize execution step by step, and inspect variables, stack, and heap memory.`;
+  `Understand code execution, explore algorithms and data structures, and improve your programming skills through interactive visual learning with ${BRAND.name}.`;
 const GOOGLE_SITE_VERIFICATION = "o_AbIaACjH--EyMxEREqo1zk4zEGUt82Ade_879VUIs";
 
 const normalizeSiteUrl = (value: string | undefined) => {
@@ -90,6 +90,7 @@ export const Seo = () => {
   useEffect(() => {
     const isAdmin = location.pathname === "/admin" || location.pathname.startsWith("/admin/");
     const isAuthConfirm = window.location.pathname === "/auth/confirm";
+    const isAuthEntry = new URLSearchParams(location.search).get("auth") === "1";
     const isPublicAlgorithm = location.pathname === "/algorithms";
     const isPlatform = [
       "/home",
@@ -101,7 +102,7 @@ export const Seo = () => {
       "/tools",
       "/resources",
     ].includes(location.pathname);
-    const page = isAdmin ? pages.admin : isAuthConfirm ? pages.private : isPublicAlgorithm ? pages.algorithms : isPlatform ? pages.private : pages.public;
+    const page = isAdmin ? pages.admin : isAuthConfirm || isAuthEntry ? pages.private : isPublicAlgorithm ? pages.algorithms : isPlatform ? pages.private : pages.public;
     const canonicalPath = isAdmin || isAuthConfirm || (isPlatform && !isPublicAlgorithm) ? "/" : isPublicAlgorithm ? "/algorithms" : "/";
     const canonical = `${siteUrl}${canonicalPath}`;
 
@@ -110,7 +111,7 @@ export const Seo = () => {
     setMeta('meta[name="description"]', "name", page.description);
     setMeta('meta[name="robots"]', "name", page.robots);
     setMeta('meta[name="application-name"]', "name", BRAND.name);
-    setMeta('meta[name="theme-color"]', "name", BRAND.colors.background);
+    setMeta('meta[name="theme-color"]', "name", document.documentElement.dataset.algoloomTheme === "light" ? "#F8FAFC" : BRAND.colors.background);
     setMeta('meta[property="og:type"]', "property", "website");
     setMeta('meta[property="og:site_name"]', "property", BRAND.name);
     setMeta('meta[property="og:title"]', "property", page.title);
@@ -135,8 +136,8 @@ export const Seo = () => {
       jsonLd.dataset.codesightSchema = "true";
       document.head.appendChild(jsonLd);
     }
-    jsonLd.textContent = isAdmin || isAuthConfirm || (isPlatform && !isPublicAlgorithm) ? "" : JSON.stringify(structuredData());
-  }, [location.pathname]);
+    jsonLd.textContent = isAdmin || isAuthConfirm || isAuthEntry || (isPlatform && !isPublicAlgorithm) ? "" : JSON.stringify(structuredData());
+  }, [location.pathname, location.search]);
 
   return null;
 };

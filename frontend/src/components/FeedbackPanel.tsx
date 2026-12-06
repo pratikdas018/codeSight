@@ -56,7 +56,7 @@ export const FeedbackPanel = ({
       title="Share Feedback"
       description="Send us a bug report, workflow idea, or UX note. Feedback is sent to AlgoLoom analytics in Supabase so admins can triage it."
       footer={
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] px-4 py-3 text-sm text-[var(--cs-text-muted)]">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] px-4 py-3 text-sm text-[var(--cs-text-muted)]">
           <span>Stored securely in Supabase for admin review.</span>
           <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--cs-text-subtle)]">
             Admin triage
@@ -65,7 +65,7 @@ export const FeedbackPanel = ({
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="rounded-[1.5rem] border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] p-4">
+        <div className="rounded-[1.5rem] border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4">
           <div className="text-[11px] uppercase tracking-[0.22em] text-[var(--cs-text-subtle)]">
             Contact
           </div>
@@ -83,7 +83,7 @@ export const FeedbackPanel = ({
           </label>
         </div>
 
-        <div className="rounded-[1.5rem] border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] p-4">
+        <div className="rounded-[1.5rem] border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4">
           <div className="text-[11px] uppercase tracking-[0.22em] text-[var(--cs-text-subtle)]">
             Category
           </div>
@@ -100,7 +100,7 @@ export const FeedbackPanel = ({
                 <option
                   key={value}
                   value={value}
-                  className="bg-[#0b0f0b] text-[var(--cs-text)]"
+                  className="bg-[var(--cs-bg)] text-[var(--cs-text)]"
                 >
                   {feedbackCategoryLabels[value]}
                 </option>
@@ -109,7 +109,7 @@ export const FeedbackPanel = ({
           </label>
         </div>
 
-        <div className="rounded-[1.5rem] border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] p-4">
+        <div className="rounded-[1.5rem] border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4">
           <div className="flex items-center justify-between gap-3">
             <div className="text-[11px] uppercase tracking-[0.22em] text-[var(--cs-text-subtle)]">
               Details

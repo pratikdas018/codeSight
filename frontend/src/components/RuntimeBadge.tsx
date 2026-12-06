@@ -11,11 +11,11 @@ interface RuntimeBadgeProps {
 }
 
 const toneClasses: Record<RuntimeTone, string> = {
-  neutral: "border-[#1f1f1f] bg-[#0a0a0a] text-[#b9ccb2]",
-  info: "border-[#203924] bg-[#0d140d] text-[#dfffe5]",
-  success: "border-[#203924] bg-[#0d140d] text-[#72ff70]",
+  neutral: "border-[var(--cs-border)] bg-[var(--cs-bg)] text-[var(--cs-text-muted)]",
+  info: "border-[var(--cs-border)] bg-[var(--cs-elevated)] text-[var(--cs-text)]",
+  success: "border-[var(--cs-border)] bg-[var(--cs-elevated)] text-[var(--cs-primary-bright)]",
   warning: "border-amber-300/18 bg-amber-300/10 text-amber-100",
-  error: "border-rose-300/18 bg-rose-300/10 text-rose-100",
+  error: "border-rose-300/18 bg-rose-300/10 text-[var(--cs-error)]",
 };
 
 export const RuntimeBadge = ({

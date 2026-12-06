@@ -4,6 +4,7 @@ import type * as Monaco from "monaco-editor";
 import clsx from "clsx";
 import type { SupportedLanguage } from "../utils/types";
 import type { ThemeMode } from "../visualization/types";
+import "../editor/setup";
 
 interface CodeEditorPaneProps {
   code: string;

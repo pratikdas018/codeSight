@@ -5,7 +5,9 @@ const rendererPort = Number(process.env.CODESIGHT_RENDERER_PORT ?? 5180);
 
 export default defineConfig({
   plugins: [react()],
-  base: "./",
+  // Vercel needs absolute assets for refreshed nested routes. Packaged Electron
+  // retains relative URLs because its renderer is opened from file://.
+  base: process.env.VERCEL === "1" ? "/" : "./",
   server: {
     strictPort: true,
     host: "0.0.0.0",
@@ -21,24 +23,8 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: false,
     chunkSizeWarningLimit: 700,
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes("monaco-editor") || id.includes("@monaco-editor/react")) {
-            return "monaco";
-          }
-
-          if (id.includes("/node_modules/d3") || id.includes("framer-motion")) {
-            return "visualization";
-          }
-
-          if (id.includes("@supabase/supabase-js")) {
-            return "supabase";
-          }
-
-          return undefined;
-        },
-      },
-    },
+    // Automatic splitting keeps shared React code in the entry graph. Grouping
+    // all Monaco dependencies manually also pulled React into the editor chunk,
+    // causing the public homepage to preload the entire workspace runtime.
   },
 });

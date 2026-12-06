@@ -43,7 +43,7 @@ export const MemoryVisualizer = memo(({ model }: MemoryVisualizerProps) => {
   }, [containerRef]);
 
   return (
-    <section className="min-w-0 rounded-[1.45rem] border border-[var(--cs-border)] bg-[linear-gradient(180deg,rgba(11,14,11,0.94),rgba(6,8,6,0.98))] p-4 shadow-[0_18px_44px_rgba(0,0,0,0.28)]">
+    <section className="min-w-0 rounded-[1.45rem] border border-[var(--cs-border)] bg-[var(--cs-surface)] p-4 shadow-[0_18px_44px_rgba(0,0,0,0.28)]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="text-[11px] uppercase tracking-[0.22em] text-[var(--cs-text-subtle)]">
@@ -62,7 +62,7 @@ export const MemoryVisualizer = memo(({ model }: MemoryVisualizerProps) => {
           ].map((label) => (
             <span
               key={label}
-              className="rounded-full border border-[rgba(114,255,112,0.14)] bg-[rgba(114,255,112,0.08)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--cs-primary-bright)]"
+              className="rounded-full border border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--cs-primary-bright)]"
             >
               {label}
             </span>
@@ -70,7 +70,7 @@ export const MemoryVisualizer = memo(({ model }: MemoryVisualizerProps) => {
         </div>
       </div>
 
-      <div ref={containerRef} className="relative mt-4 rounded-[1.35rem] border border-[rgba(255,255,255,0.04)] bg-[rgba(6,8,6,0.75)] p-3">
+      <div ref={containerRef} className="relative mt-4 rounded-[1.35rem] border border-[var(--cs-border)] bg-[var(--cs-surface)] p-3">
         {isSplitLayout ? (
           <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
             <defs>

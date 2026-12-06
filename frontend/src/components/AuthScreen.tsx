@@ -1,6 +1,8 @@
 import { FormEvent, useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { CodeSightLogo } from "./CodeSightLogo";
+import { ThemeSwitcher } from "./ThemeSwitcher";
+import { Link } from "react-router-dom";
 import { isEmailConfirmationRequired } from "../lib/authConfig";
 import { LoadingSpinner } from "./LoadingSpinner";
 import type { Notice } from "../utils/types";
@@ -26,7 +28,7 @@ interface AuthScreenProps {
   onNotice: (notice: Notice) => void;
 }
 
-export const AuthScreen = ({
+const AuthScreenContent = ({
   isAuthenticating,
   pendingConfirmationEmail,
   onAuthenticate,
@@ -122,10 +124,10 @@ export const AuthScreen = ({
   };
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#050505] text-[#ebffe2]">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(0,255,65,0.18),transparent_22%),radial-gradient(circle_at_84%_16%,rgba(16,185,129,0.09),transparent_22%),linear-gradient(180deg,#060806_0%,#050505_100%)]" />
+    <main className="relative min-h-screen overflow-hidden bg-[var(--cs-bg)] text-[var(--cs-text)]">
+      <div className="absolute inset-0 bg-[var(--cs-bg)]" />
       <div className="absolute inset-0 opacity-35 [background-image:linear-gradient(to_right,rgba(32,32,32,0.55)_1px,transparent_1px),linear-gradient(to_bottom,rgba(32,32,32,0.55)_1px,transparent_1px)] [background-size:72px_72px]" />
-      <div className="absolute inset-x-0 top-0 h-px bg-[#1f1f1f]" />
+      <div className="absolute inset-x-0 top-0 h-px bg-[var(--cs-border)]" />
 
       <div className="relative z-10 grid min-h-screen grid-cols-1 lg:grid-cols-[1.15fr_0.85fr]">
         <section className="flex items-center px-6 py-10 sm:px-10 lg:px-16 xl:px-20">
@@ -135,16 +137,17 @@ export const AuthScreen = ({
             transition={{ duration: 0.45, ease: "easeOut" }}
             className="mx-auto w-full max-w-2xl"
           >
-            <CodeSightLogo />
+            <div className="flex flex-wrap items-center justify-between gap-4"><CodeSightLogo /><ThemeSwitcher /></div>
+            {!window.electronAPI?.env.isElectron && <Link to="/" className="mt-5 inline-block text-sm text-[var(--cs-primary-bright)]">← Back to AlgoLoom</Link>}
 
             <div className="mt-10 max-w-xl">
-              <p className="text-sm font-medium uppercase tracking-[0.28em] text-[#6f8a71]">
+              <p className="text-sm font-medium uppercase tracking-[0.28em] text-[var(--cs-text-subtle)]">
                 Desktop Workspace Security
               </p>
-              <h1 className="mt-4 font-['Geist'] text-[clamp(2.9rem,7vw,5.4rem)] font-semibold leading-[0.92] tracking-[-0.05em] text-[#ebffe2]">
+              <h1 className="mt-4 font-['Geist'] text-[clamp(2.9rem,7vw,5.4rem)] font-semibold leading-[0.92] tracking-[-0.05em] text-[var(--cs-text)]">
                 Sign in before the workspace wakes up.
               </h1>
-              <p className="mt-6 max-w-lg text-base leading-7 text-[#9aad9e] sm:text-lg">
+              <p className="mt-6 max-w-lg text-base leading-7 text-[var(--cs-text-muted)] sm:text-lg">
                 AlgoLoom restores your Supabase session securely, protects the
                 workspace behind authentication, and brings you straight back to
                 your debugging flow when you return.
@@ -166,12 +169,12 @@ export const AuthScreen = ({
                     delay: 0.08 * index,
                     ease: "easeOut",
                   }}
-                  className="rounded-[24px] border border-[#1f1f1f] bg-[rgba(14,18,14,0.88)] p-4 shadow-[0_0_30px_rgba(0,255,65,0.06)] backdrop-blur-xl"
+                  className="rounded-[24px] border border-[var(--cs-border)] bg-[var(--cs-surface)] p-4 shadow-[0_0_30px_rgba(0,255,65,0.06)] backdrop-blur-xl"
                 >
-                  <div className="text-xs uppercase tracking-[0.2em] text-[#6f8a71]">
+                  <div className="text-xs uppercase tracking-[0.2em] text-[var(--cs-text-subtle)]">
                     {index + 1 < 10 ? `0${index + 1}` : index + 1}
                   </div>
-                  <div className="mt-2 text-sm font-medium leading-6 text-[#d7f7dc]">
+                  <div className="mt-2 text-sm font-medium leading-6 text-[var(--cs-text)]">
                     {item}
                   </div>
                 </motion.div>
@@ -185,23 +188,23 @@ export const AuthScreen = ({
             initial={{ opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: "easeOut", delay: 0.08 }}
-            className="w-full max-w-md rounded-[32px] border border-[#1f1f1f] bg-[linear-gradient(180deg,rgba(16,18,16,0.98),rgba(8,10,8,0.98))] p-6 shadow-[0_35px_90px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:p-8"
+            className="w-full max-w-md rounded-[32px] border border-[var(--cs-border)] bg-[var(--cs-surface)] p-6 shadow-[0_35px_90px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:p-8"
           >
             <div className="flex items-center justify-between gap-3">
               <div>
-                <div className="text-xs uppercase tracking-[0.22em] text-[#6f8a71]">
+                <div className="text-xs uppercase tracking-[0.22em] text-[var(--cs-text-subtle)]">
                   Account Access
                 </div>
-                <h2 className="mt-2 font-['Geist'] text-2xl font-semibold tracking-[-0.03em] text-[#ebffe2]">
+                <h2 className="mt-2 font-['Geist'] text-2xl font-semibold tracking-[-0.03em] text-[var(--cs-text)]">
                   {mode === "login" ? "Welcome back" : "Create your account"}
                 </h2>
               </div>
-              <div className="rounded-full border border-[#203924] bg-[#0c140d] px-3 py-1.5 text-xs uppercase tracking-[0.18em] text-[#72ff70] shadow-[0_0_18px_rgba(0,255,65,0.08)]">
+              <div className="rounded-full border border-[var(--cs-border)] bg-[#0c140d] px-3 py-1.5 text-xs uppercase tracking-[0.18em] text-[var(--cs-primary-bright)] shadow-[0_0_18px_rgba(0,255,65,0.08)]">
                 Secure
               </div>
             </div>
 
-            <div className="mt-6 flex rounded-full border border-[#1f1f1f] bg-[#0a0a0a] p-1">
+            <div className="mt-6 flex rounded-full border border-[var(--cs-border)] bg-[var(--cs-bg)] p-1">
               {(["login", "signup"] as const).map((nextMode) => (
                 <button
                   key={nextMode}
@@ -212,8 +215,8 @@ export const AuthScreen = ({
                   }}
                   className={`flex-1 rounded-full px-4 py-2.5 text-sm font-medium transition ${
                     mode === nextMode
-                      ? "bg-[#00ff41] text-[#041005] shadow-[0_0_24px_rgba(0,255,65,0.18)]"
-                      : "text-[#7f9281] hover:text-[#ebffe2]"
+                      ? "bg-[var(--cs-primary)] text-[var(--cs-on-primary)] shadow-[0_0_24px_rgba(0,255,65,0.18)]"
+                      : "text-[#7f9281] hover:text-[var(--cs-text)]"
                   }`}
                 >
                   {nextMode === "login" ? "Log in" : "Sign up"}
@@ -223,7 +226,7 @@ export const AuthScreen = ({
 
             <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-4">
               <label className="block">
-                <span className="mb-2 block text-sm font-medium text-[#c8ddcb]">
+                <span className="mb-2 block text-sm font-medium text-[var(--cs-text)]">
                   Email
                 </span>
                 <input
@@ -239,12 +242,12 @@ export const AuthScreen = ({
                     }
                   }}
                   placeholder="you@company.com"
-                  className="w-full rounded-[20px] border border-[#1f1f1f] bg-[#0a0a0a] px-4 py-3.5 text-sm text-[#ebffe2] outline-none transition placeholder:text-[#5f735f] focus:border-[#2f5333] focus:shadow-[0_0_0_4px_rgba(0,255,65,0.08)]"
+                  className="w-full rounded-[20px] border border-[var(--cs-border)] bg-[var(--cs-bg)] px-4 py-3.5 text-sm text-[var(--cs-text)] outline-none transition placeholder:text-[var(--cs-text-subtle)] focus:border-[var(--cs-border-strong)] focus:shadow-[0_0_0_4px_rgba(0,255,65,0.08)]"
                 />
               </label>
 
               <label className="block">
-                <span className="mb-2 block text-sm font-medium text-[#c8ddcb]">
+                <span className="mb-2 block text-sm font-medium text-[var(--cs-text)]">
                   Password
                 </span>
                 <input
@@ -264,7 +267,7 @@ export const AuthScreen = ({
                       ? "Enter your password"
                       : "Use at least 8 characters"
                   }
-                  className="w-full rounded-[20px] border border-[#1f1f1f] bg-[#0a0a0a] px-4 py-3.5 text-sm text-[#ebffe2] outline-none transition placeholder:text-[#5f735f] focus:border-[#2f5333] focus:shadow-[0_0_0_4px_rgba(0,255,65,0.08)]"
+                  className="w-full rounded-[20px] border border-[var(--cs-border)] bg-[var(--cs-bg)] px-4 py-3.5 text-sm text-[var(--cs-text)] outline-none transition placeholder:text-[var(--cs-text-subtle)] focus:border-[var(--cs-border-strong)] focus:shadow-[0_0_0_4px_rgba(0,255,65,0.08)]"
                 />
               </label>
 
@@ -275,7 +278,7 @@ export const AuthScreen = ({
                     initial={{ opacity: 0, y: -6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
-                    className="rounded-[20px] border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-100"
+                    className="rounded-[20px] border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-[var(--cs-error)]"
                   >
                     {formError}
                   </motion.div>
@@ -306,7 +309,7 @@ export const AuthScreen = ({
                       void handleResendConfirmation();
                     }}
                     disabled={isResending || isAuthenticating}
-                    className="mt-3 inline-flex items-center gap-2 rounded-full border border-amber-300/25 bg-[#0a0a0a] px-3 py-2 text-xs font-medium uppercase tracking-[0.16em] text-amber-100 transition hover:bg-[#111] disabled:cursor-not-allowed disabled:opacity-70"
+                    className="mt-3 inline-flex items-center gap-2 rounded-full border border-amber-300/25 bg-[var(--cs-bg)] px-3 py-2 text-xs font-medium uppercase tracking-[0.16em] text-amber-100 transition hover:bg-[#111] disabled:cursor-not-allowed disabled:opacity-70"
                   >
                     {isResending ? <LoadingSpinner className="h-3.5 w-3.5" /> : null}
                     Resend confirmation
@@ -317,7 +320,7 @@ export const AuthScreen = ({
               <button
                 type="submit"
                 disabled={isAuthenticating || isResending}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-[20px] bg-[#00ff41] px-4 py-3.5 text-sm font-medium text-[#041005] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-70"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-[20px] bg-[var(--cs-primary)] px-4 py-3.5 text-sm font-medium text-[var(--cs-on-primary)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {isAuthenticating ? (
                   <>
@@ -334,7 +337,7 @@ export const AuthScreen = ({
               </button>
             </form>
 
-            <p className="mt-5 text-sm leading-6 text-[#6f8a71]">
+            <p className="mt-5 text-sm leading-6 text-[var(--cs-text-subtle)]">
               {mode === "login"
                 ? "Your workspace stays locked until a valid session is restored."
                 : emailConfirmationRequired
@@ -347,3 +350,5 @@ export const AuthScreen = ({
     </main>
   );
 };
+
+export const AuthScreen = (props: AuthScreenProps) => <MotionConfig reducedMotion="user"><AuthScreenContent {...props} /></MotionConfig>;

@@ -9,12 +9,12 @@ interface RuntimeManagerPanelProps {
 
 const statusTone = (installed: boolean) =>
   installed
-    ? "border-[rgba(114,255,112,0.2)] bg-[rgba(114,255,112,0.08)] text-[var(--cs-primary-bright)]"
+    ? "border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)]"
     : "border-amber-300/18 bg-amber-300/10 text-amber-100";
 
 const commandTone = (installed: boolean) =>
   installed
-    ? "border-[rgba(255,255,255,0.04)] bg-[rgba(11,15,11,0.92)]"
+    ? "border-[var(--cs-border)] bg-[var(--cs-surface)]"
     : "border-amber-300/16 bg-amber-300/8";
 
 const formatCheckedAt = (checkedAt: string) => {
@@ -41,7 +41,7 @@ export const RuntimeManagerPanel = ({
   const missingCount = runtimeManager?.missingCount ?? Math.max(0, totalCount - installedCount);
 
   return (
-    <div className="rounded-xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] p-4">
+    <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">
@@ -76,7 +76,7 @@ export const RuntimeManagerPanel = ({
         {runtimeManager?.items.map((item) => (
           <div
             key={item.id}
-            className="rounded-xl border border-[var(--cs-border)] bg-[rgba(10,13,10,0.88)] p-3"
+            className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] p-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>

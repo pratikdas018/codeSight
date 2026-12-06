@@ -44,15 +44,17 @@ const mapHistoryRecord = (entry: {
       },
 });
 
-export const listExecutionHistory = async (userId: string) => {
+export const listExecutionHistory = async (userId: string, limit?: number) => {
   const sessionUserId = await requireSessionUserId(userId);
-  const { data, error } = await requireSupabase()
+  let query = requireSupabase()
     .from("execution_history")
     .select(
       "id, user_id, workspace_id, snippet_id, snippet_title, snippet_language, snippet_code, output, execution_time, created_at, runtime_status, snippet:snippets!execution_history_snippet_id_fkey(id, title, language, code)",
     )
     .eq("user_id", sessionUserId)
     .order("created_at", { ascending: false });
+  if (limit !== undefined) query = query.limit(Math.max(1, Math.min(100, Math.trunc(limit) || 4)));
+  const { data, error } = await query;
 
   if (error) {
     throw new Error(error.message);

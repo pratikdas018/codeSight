@@ -9,12 +9,12 @@ interface VariableTransitionProps {
 
 const shellToneMap: Record<VisualVariable["change"], string> = {
   added:
-    "border-emerald-300/20 bg-[linear-gradient(180deg,rgba(12,26,15,0.96),rgba(10,15,10,0.96))]",
+    "border-emerald-300/20 bg-[var(--cs-surface)]",
   updated:
-    "border-amber-300/18 bg-[linear-gradient(180deg,rgba(30,24,8,0.38),rgba(12,15,12,0.96))]",
+    "border-amber-300/18 bg-[var(--cs-surface)]",
   removed:
-    "border-rose-300/18 bg-[linear-gradient(180deg,rgba(40,12,18,0.3),rgba(14,10,12,0.96))]",
-  unchanged: "border-[var(--cs-border)] bg-[rgba(15,20,15,0.95)]",
+    "border-rose-300/18 bg-[var(--cs-surface)]",
+  unchanged: "border-[var(--cs-border)] bg-[var(--cs-surface)]",
 };
 
 const accentToneMap: Record<VisualVariable["change"], string> = {
@@ -57,7 +57,7 @@ const valueToneMap: Record<VisualVariable["change"], string> = {
   added: "border-emerald-300/14 bg-emerald-300/8 text-emerald-50",
   updated: "border-amber-300/14 bg-amber-300/8 text-amber-50",
   removed: "border-rose-300/14 bg-rose-300/8 text-rose-50 line-through decoration-rose-200/70",
-  unchanged: "border-[rgba(255,255,255,0.04)] bg-[rgba(11,15,11,0.92)] text-[var(--cs-text)]",
+  unchanged: "border-[var(--cs-border)] bg-[var(--cs-surface)] text-[var(--cs-text)]",
 };
 
 export const VariableTransition = ({ variable }: VariableTransitionProps) => {
@@ -98,11 +98,11 @@ export const VariableTransition = ({ variable }: VariableTransitionProps) => {
             <span className="truncate font-medium text-[var(--cs-text)]">
               {variable.name}
             </span>
-            <span className="rounded-full border border-[rgba(255,255,255,0.04)] bg-[rgba(255,255,255,0.03)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--cs-text-muted)]">
+            <span className="rounded-full border border-[var(--cs-border)] bg-[var(--cs-elevated)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--cs-text-muted)]">
               {variable.valueType}
             </span>
             {!variable.present ? (
-              <span className="rounded-full border border-rose-300/16 bg-rose-300/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-rose-100">
+              <span className="rounded-full border border-rose-300/16 bg-rose-300/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--cs-error)]">
                 exited
               </span>
             ) : null}
@@ -159,7 +159,7 @@ export const VariableTransition = ({ variable }: VariableTransitionProps) => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
-            className="mt-2.5 rounded-xl border border-[rgba(255,255,255,0.04)] bg-[rgba(6,10,6,0.72)] px-3 py-2.5"
+            className="mt-2.5 rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] px-3 py-2.5"
           >
             <div className="text-[10px] uppercase tracking-[0.16em] text-[var(--cs-text-subtle)]">
               Previous
@@ -178,7 +178,7 @@ export const VariableTransition = ({ variable }: VariableTransitionProps) => {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
-            className="mt-3 rounded-xl border border-[rgba(255,255,255,0.04)] bg-[rgba(8,11,8,0.88)] px-3 py-3"
+            className="mt-3 rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] px-3 py-3"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="text-[10px] uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">
@@ -194,7 +194,7 @@ export const VariableTransition = ({ variable }: VariableTransitionProps) => {
                 <motion.div
                   key={`${variable.id}-${change.path}-${change.kind}`}
                   layout
-                  className="grid grid-cols-[minmax(0,1fr),auto,minmax(0,1fr)] items-center gap-2 rounded-xl border border-[rgba(255,255,255,0.03)] bg-black/10 px-2.5 py-2"
+                  className="grid grid-cols-[minmax(0,1fr),auto,minmax(0,1fr)] items-center gap-2 rounded-xl border border-[var(--cs-border)] bg-black/10 px-2.5 py-2"
                 >
                   <div className="min-w-0">
                     <div className="truncate font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--cs-text-subtle)]">

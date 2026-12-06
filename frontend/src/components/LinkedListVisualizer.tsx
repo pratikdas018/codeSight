@@ -9,8 +9,8 @@ interface LinkedListVisualizerProps {
 
 const statusTone = {
   valid: "text-[var(--cs-primary-bright)]",
-  null: "text-[#7c8c77]",
-  dangling: "text-[#f87171]",
+  null: "text-[var(--cs-text-subtle)]",
+  dangling: "text-[var(--cs-error)]",
 } as const;
 
 export const LinkedListVisualizer = memo(({ lists }: LinkedListVisualizerProps) => {
@@ -19,7 +19,7 @@ export const LinkedListVisualizer = memo(({ lists }: LinkedListVisualizerProps) 
   }
 
   return (
-    <section className="rounded-[1.45rem] border border-[var(--cs-border)] bg-[rgba(10,12,10,0.82)] p-4 shadow-[0_18px_40px_rgba(0,0,0,0.24)]">
+    <section className="rounded-[1.45rem] border border-[var(--cs-border)] bg-[var(--cs-surface)] p-4 shadow-[0_18px_40px_rgba(0,0,0,0.24)]">
       <div>
         <div className="text-[11px] uppercase tracking-[0.22em] text-[var(--cs-text-subtle)]">
           Linked Structures
@@ -34,7 +34,7 @@ export const LinkedListVisualizer = memo(({ lists }: LinkedListVisualizerProps) 
           <motion.article
             key={list.id}
             layout
-            className="rounded-[1.3rem] border border-[rgba(255,255,255,0.05)] bg-[rgba(7,9,7,0.92)] p-3"
+            className="rounded-[1.3rem] border border-[var(--cs-border)] bg-[var(--cs-surface)] p-3"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="text-sm font-semibold text-[var(--cs-text)]">{list.label}</div>
@@ -57,7 +57,7 @@ export const LinkedListVisualizer = memo(({ lists }: LinkedListVisualizerProps) 
                           ? "border-emerald-400/30 bg-emerald-400/10"
                           : node.diffState === "updated"
                             ? "border-amber-300/30 bg-amber-300/10"
-                            : "border-[rgba(255,255,255,0.06)] bg-[rgba(15,18,15,0.96)]",
+                            : "border-[var(--cs-border)] bg-[var(--cs-surface)]",
                       )}
                     >
                       <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--cs-text-subtle)]">

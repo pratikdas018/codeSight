@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { motion } from "framer-motion";
+import { motion, MotionConfig } from "framer-motion";
 import Editor, { type OnMount } from "@monaco-editor/react";
 import type * as Monaco from "monaco-editor";
 import clsx from "clsx";
@@ -69,6 +69,11 @@ import {
 import { createRendererLogger, logExecutionTrace } from "../utils/logger";
 import { createExecutionClassroomFrame, type ExplanationMode } from "../visualization/executionClassroom";
 import type { BrandTheme } from "../brand";
+import { useTheme } from "../context/ThemeContext";
+import { ThemeSwitcher } from "../components/ThemeSwitcher";
+import { FACTORIAL_CODE, parsePlaygroundLink } from "../config/playgroundLinks";
+import "../editor/setup";
+import "../styles/workspace-fonts.css";
 
 const createClientLogId = () =>
   globalThis.crypto?.randomUUID?.() ??
@@ -388,7 +393,7 @@ interface HomePageProps {
   onGlobalNotice?: (notice: Notice) => void;
 }
 
-export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
+const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
   const location = useLocation();
   const rendererLogger = useMemo(
     () => createRendererLogger("WORKBENCH"),
@@ -406,21 +411,14 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
-  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
-    if (typeof window === "undefined") {
-      return "noctis";
-    }
-
-    const savedTheme = window.localStorage.getItem("codesight-theme");
-    return savedTheme === "graphite" || savedTheme === "light"
-      ? savedTheme
-      : "noctis";
-  });
-  const [language, setLanguage] = useState<SupportedLanguage>("python");
-  const [title, setTitle] = useState(LANGUAGE_PRESETS.python.title);
-  const [code, setCode] = useState(LANGUAGE_PRESETS.python.code);
+  const { resolvedTheme, toggleTheme } = useTheme();
+  const themeMode: ThemeMode = resolvedTheme === "dark" ? "noctis" : "light";
+  const [entry] = useState(() => parsePlaygroundLink(location.search));
+  const [language, setLanguage] = useState<SupportedLanguage>(entry.language ?? "python");
+  const [title, setTitle] = useState(entry.example ? "Factorial recursion" : LANGUAGE_PRESETS[entry.language ?? "python"].title);
+  const [code, setCode] = useState(entry.example ? FACTORIAL_CODE : LANGUAGE_PRESETS[entry.language ?? "python"].code);
   const [programInput, setProgramInput] = useState("");
-  const [trace, setTrace] = useState<ExecutionTrace>(createEmptyTrace("python"));
+  const [trace, setTrace] = useState<ExecutionTrace>(() => createEmptyTrace(entry.language ?? "python"));
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [snippets, setSnippets] = useState<CodeSnippet[]>([]);
   const [history, setHistory] = useState<ExecutionHistoryRecord[]>([]);
@@ -466,6 +464,43 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
   const flowSectionRef = useRef<HTMLDivElement | null>(null);
   const librarySectionRef = useRef<HTMLDivElement | null>(null);
   const accountSectionRef = useRef<HTMLDivElement | null>(null);
+  const appliedSearch = useRef(location.search);
+
+  useEffect(() => {
+    if (appliedSearch.current === location.search) return;
+    appliedSearch.current = location.search;
+    const next = parsePlaygroundLink(location.search);
+    if (!next.language) return;
+    setLanguage(next.language);
+    setTitle(next.example ? "Factorial recursion" : LANGUAGE_PRESETS[next.language].title);
+    setCode(next.example ? FACTORIAL_CODE : LANGUAGE_PRESETS[next.language].code);
+    setTrace(createEmptyTrace(next.language));
+    setCurrentStepIndex(0);
+    setCurrentSnippetId(null);
+    setDesktopFilePath(null);
+    setDesktopFileName(null);
+  }, [location.search]);
+
+  useEffect(() => {
+    if (parsePlaygroundLink(location.search).feedback) setIsFeedbackOpen(true);
+  }, [location.search]);
+
+  const openedHistory = useRef<string | null>(null);
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("history");
+    if (!id || id === openedHistory.current) return;
+    const record = history.find((item) => item.id === id && item.userId === user?.id);
+    if (!record) return;
+    openedHistory.current = id;
+    setLanguage(record.codeSnippet.language);
+    setTitle(record.codeSnippet.title);
+    setCode(record.codeSnippet.code);
+    setCurrentSnippetId(null);
+    setDesktopFilePath(null);
+    setDesktopFileName(null);
+    setTrace(createEmptyTrace(record.codeSnippet.language));
+    setCurrentStepIndex(0);
+  }, [history, location.search, user?.id]);
 
   const stepDurationMs = Math.round(900 / playbackRate);
   const playbackFrames =
@@ -478,9 +513,6 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
   );
 
   useEffect(() => {
-    document.documentElement.dataset.codesightTheme = themeMode;
-    document.documentElement.dataset.algoloomTheme = themeMode;
-    window.localStorage.setItem("codesight-theme", themeMode);
     monacoRef.current?.editor.setTheme(monacoThemeMap[themeMode]);
   }, [themeMode]);
 
@@ -1007,7 +1039,7 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
   });
 
   useEffect(() => {
-    if (!window.electronAPI) {
+    if (!isDesktop || !window.electronAPI) {
       return;
     }
 
@@ -1017,7 +1049,8 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
     });
 
     return unsubscribe;
-  }, [handleDesktopMenuAction]);
+    // Effect Events read the current render without re-subscribing on each render.
+  }, [isDesktop]);
 
   useEffect(() => {
     if (currentStepIndex >= playbackFrames.length && playbackFrames.length > 0) {
@@ -1650,6 +1683,12 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
     }
   };
 
+  const loadLinkedSnippet = useEffectEvent((id: string) => { void loadSnippet(id); });
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("snippet");
+    if (user?.id && id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) loadLinkedSnippet(id);
+  }, [location.search, user?.id]);
+
   const deleteSnippet = async (snippetId: string, snippetTitle: string) => {
     if (!user) {
       return;
@@ -2167,13 +2206,13 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
 
   return (
     <main className="min-h-screen bg-[var(--cs-bg)] text-[var(--cs-text)]">
-      <header className="sticky top-0 z-50 border-b border-[var(--cs-border)] bg-[rgba(6,9,6,0.9)] backdrop-blur-xl">
+      <header className="sticky top-0 z-50 border-b border-[var(--cs-border)] bg-[var(--cs-surface)] backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1900px] items-center justify-between gap-4 px-3 py-3 sm:px-4 lg:px-6">
           <div className="flex min-w-0 items-center gap-3 lg:gap-6">
             <button
               type="button"
               onClick={() => setIsSidebarCollapsed((current) => !current)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] text-[var(--cs-text-muted)] transition hover:border-[var(--cs-border-strong)] hover:text-[var(--cs-text)]"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] text-[var(--cs-text-muted)] transition hover:border-[var(--cs-border-strong)] hover:text-[var(--cs-text)]"
               aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             >
               <span className="material-symbols-outlined text-[18px]">
@@ -2188,14 +2227,14 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
               <CodeSightLogo compact />
             </button>
 
-            <div className="hidden items-center gap-1 rounded-xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] p-1 md:flex">
+            <div className="hidden items-center gap-1 rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-1 md:flex">
               <button
                 type="button"
                 onClick={() => scrollToSection("guide", "explorer")}
                 className={clsx(
                   "rounded-lg px-3 py-1.5 text-sm transition",
                   activeRailSection === "guide" || activeRailSection === "flow"
-                    ? "bg-[rgba(114,255,112,0.1)] text-[var(--cs-primary-bright)]"
+                    ? "bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)]"
                     : "text-[var(--cs-text-muted)] hover:text-[var(--cs-text)]",
                 )}
               >
@@ -2207,7 +2246,7 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
                 className={clsx(
                   "rounded-lg px-3 py-1.5 text-sm transition",
                   activeRailSection === "library"
-                    ? "bg-[rgba(114,255,112,0.1)] text-[var(--cs-primary-bright)]"
+                    ? "bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)]"
                     : "text-[var(--cs-text-muted)] hover:text-[var(--cs-text)]",
                 )}
               >
@@ -2219,12 +2258,13 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
           <div className="flex items-center gap-2">
             {/* Language selector — compact, no label */}
             <select
+              aria-label="Programming language"
               value={language}
               onChange={(event) => handleLanguageChange(event.target.value as SupportedLanguage)}
-              className="hidden h-9 rounded-lg border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] px-2 text-sm text-[var(--cs-text-muted)] outline-none transition hover:border-[var(--cs-border-strong)] hover:text-[var(--cs-text)] md:block"
+              className="hidden h-9 rounded-lg border border-[var(--cs-border)] bg-[var(--cs-elevated)] px-2 text-sm text-[var(--cs-text-muted)] outline-none transition hover:border-[var(--cs-border-strong)] hover:text-[var(--cs-text)] md:block"
             >
               {Object.entries(languageLabels).map(([value, label]) => (
-                <option key={value} value={value} className="bg-[#0b0f0b]">
+                <option key={value} value={value} className="bg-[var(--cs-bg)]">
                   {label}
                 </option>
               ))}
@@ -2249,11 +2289,12 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
               {isExecuting ? "Running…" : "Run trace"}
             </button>
 
+            <ThemeSwitcher />
             {/* Account avatar */}
             <button
               type="button"
               onClick={() => scrollToSection("account", "explorer")}
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] text-sm font-semibold text-[var(--cs-text)] transition hover:border-[var(--cs-border-strong)]"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--cs-border)] bg-[var(--cs-elevated)] text-sm font-semibold text-[var(--cs-text)] transition hover:border-[var(--cs-border-strong)]"
             >
               {accountInitial}
             </button>
@@ -2278,7 +2319,7 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
           >
             <div className="flex min-w-max flex-1 flex-row gap-2 xl:min-w-0 xl:flex-col">
               {!isSidebarCollapsed ? (
-                <div className="hidden rounded-[1.35rem] border border-[var(--cs-border)] bg-[linear-gradient(180deg,rgba(17,20,17,0.95),rgba(10,12,10,0.96))] p-4 xl:block">
+                <div className="hidden rounded-[1.35rem] border border-[var(--cs-border)] bg-[var(--cs-surface)] p-4 xl:block">
                   <div className="flex items-center gap-3">
                     <CodeSightLogo iconOnly compact />
                     <div className="min-w-0">
@@ -2309,8 +2350,8 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
                   const className = clsx(
                     "flex min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition",
                     isActive
-                      ? "border-[rgba(114,255,112,0.22)] bg-[rgba(114,255,112,0.08)] text-[var(--cs-primary-bright)] shadow-[inset_0_0_0_1px_rgba(114,255,112,0.04)]"
-                      : "border-transparent text-[var(--cs-text-muted)] hover:border-[var(--cs-border)] hover:bg-[rgba(255,255,255,0.02)] hover:text-[var(--cs-text)]",
+                      ? "border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)] shadow-[inset_0_0_0_1px_rgba(114,255,112,0.04)]"
+                      : "border-transparent text-[var(--cs-text-muted)] hover:border-[var(--cs-border)] hover:bg-[var(--cs-elevated)] hover:text-[var(--cs-text)]",
                     isSidebarCollapsed ? "justify-center xl:px-0" : "",
                   );
                   const content = <><span className="material-symbols-outlined text-[18px]">{item.icon}</span>{!isSidebarCollapsed ? <span className="truncate">{item.label}</span> : null}</>;
@@ -2368,7 +2409,7 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
             transition={{ duration: 0.24, ease: "easeOut" }}
             className="cs-panel cs-panel-strong flex min-h-[calc(100vh-11rem)] flex-col overflow-hidden rounded-[1.9rem] shadow-[0_24px_70px_rgba(0,0,0,0.45)]"
           >
-            <div className="border-b border-[var(--cs-border)] bg-[rgba(10,12,10,0.96)] px-4 py-3 sm:px-5">
+            <div className="border-b border-[var(--cs-border)] bg-[var(--cs-surface)] px-4 py-3 sm:px-5">
               {/* Title row */}
               <div className="mb-3 flex items-center justify-between gap-3">
                 <input
@@ -2399,7 +2440,7 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
                     className={clsx(
                       "flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] uppercase tracking-[0.14em] transition",
                       focusMode
-                        ? "border-[rgba(114,255,112,0.2)] bg-[rgba(114,255,112,0.08)] text-[var(--cs-primary-bright)]"
+                        ? "border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)]"
                         : "border-[var(--cs-border)] text-[var(--cs-text-subtle)] hover:border-[var(--cs-border-strong)] hover:text-[var(--cs-text)]",
                     )}
                     title={focusMode ? "Exit learning mode" : "Enter learning mode"}
@@ -2487,7 +2528,7 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
               </div>
             ) : null}
 
-            <div className="relative flex-1 overflow-hidden bg-[linear-gradient(180deg,#1e1e1e,#181818)]">
+            <div className="relative flex-1 overflow-hidden bg-[var(--cs-surface)]">
               <Editor
                 height="100%"
                 defaultLanguage={monacoLanguageMap[language]}
@@ -2549,7 +2590,7 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
                   {insightMode === "history" ? (
                 <section ref={librarySectionRef} className="space-y-3">
                   {snippets.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] p-4 text-sm text-[var(--cs-text-muted)]">
+                    <div className="rounded-xl border border-dashed border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4 text-sm text-[var(--cs-text-muted)]">
                       Sign in and save a snippet to build a reusable history.
                     </div>
                   ) : (
@@ -2559,8 +2600,8 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
                         className={clsx(
                           "rounded-xl border px-4 py-3 transition",
                           currentSnippetId === snippet.id
-                            ? "border-[rgba(114,255,112,0.22)] bg-[rgba(114,255,112,0.08)]"
-                            : "border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] hover:border-[var(--cs-border-strong)]",
+                            ? "border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)]"
+                            : "border-[var(--cs-border)] bg-[var(--cs-elevated)] hover:border-[var(--cs-border-strong)]",
                         )}
                       >
                         <button
@@ -2589,7 +2630,7 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
                       </div>
                       <div className="space-y-2">
                         {historyPreview.map((entry) => (
-                          <div key={entry.id} className="rounded-xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] p-3">
+                          <div key={entry.id} className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-3">
                             <div className="text-sm text-[var(--cs-text)]">{entry.codeSnippet.title}</div>
                             <div className="mt-1 text-xs text-[var(--cs-text-subtle)]">{formatDate(entry.createdAt)}</div>
                             <p className="mt-2 max-h-12 overflow-hidden font-mono text-xs leading-5 text-[var(--cs-text-muted)]">
@@ -2604,7 +2645,7 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
               ) : (
                 <section ref={accountSectionRef} className="space-y-4">
                   {isDesktop ? (
-                    <div className="rounded-xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] p-4">
+                    <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4">
                       <div className="text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">Local workspace</div>
                       <div className="mt-2 text-sm leading-6 text-[var(--cs-text-muted)]">
                         {desktopFilePath ?? "No local file selected yet."}
@@ -2648,7 +2689,7 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
                   ) : null}
 
                   {isDesktop ? (
-                    <div className="rounded-xl border border-[rgba(114,255,112,0.14)] bg-[linear-gradient(180deg,rgba(15,22,15,0.94),rgba(9,12,9,0.94))] p-4">
+                    <div className="rounded-xl border border-[var(--cs-border-strong)] bg-[var(--cs-surface)] p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <div className="text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">Updates</div>
@@ -2656,13 +2697,13 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
                             Current Version: {updateState.currentVersion}
                           </div>
                         </div>
-                        <div className="rounded-full border border-[rgba(114,255,112,0.16)] bg-[rgba(114,255,112,0.08)] px-3 py-1 text-xs uppercase tracking-[0.16em] text-[var(--cs-primary-bright)]">
+                        <div className="rounded-full border border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] px-3 py-1 text-xs uppercase tracking-[0.16em] text-[var(--cs-primary-bright)]">
                           GitHub Releases
                         </div>
                       </div>
 
                       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                        <div className="rounded-xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.03)] p-3">
+                        <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-3">
                           <div className="text-[11px] uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">Latest release</div>
                           <div className="mt-2 text-sm text-[var(--cs-text)]">
                             {updateState.latestVersion
@@ -2670,7 +2711,7 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
                               : "No update detected yet"}
                           </div>
                         </div>
-                        <div className="rounded-xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.03)] p-3">
+                        <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-3">
                           <div className="text-[11px] uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">Last checked</div>
                           <div className="mt-2 text-sm text-[var(--cs-text)]">
                             {updateState.lastCheckedAt
@@ -2723,7 +2764,7 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
                     </div>
                   ) : null}
 
-                  <div className="rounded-xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] p-4">
+                  <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4">
                     <div className="text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">Signed in</div>
                     <div className="mt-2 text-sm text-[var(--cs-text)]">{user?.email ?? "Authenticated user"}</div>
                     {user?.isAdmin ? (
@@ -2745,13 +2786,13 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
                   </div>
 
                   {/* Help & Feedback — moved from sidebar rail */}
-                  <div className="space-y-1 rounded-xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] p-2">
+                  <div className="space-y-1 rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-2">
                     <button
                       type="button"
                       onClick={openHelpPanel}
                       aria-haspopup="dialog"
                       aria-expanded={isHelpOpen}
-                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-[var(--cs-text-muted)] transition hover:bg-[rgba(255,255,255,0.03)] hover:text-[var(--cs-text)]"
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-[var(--cs-text-muted)] transition hover:bg-[var(--cs-elevated)] hover:text-[var(--cs-text)]"
                     >
                       <span className="material-symbols-outlined text-[16px]">help_outline</span>
                       Help &amp; docs
@@ -2761,7 +2802,7 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
                       onClick={openFeedbackPanel}
                       aria-haspopup="dialog"
                       aria-expanded={isFeedbackOpen}
-                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-[var(--cs-text-muted)] transition hover:bg-[rgba(255,255,255,0.03)] hover:text-[var(--cs-text)]"
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-[var(--cs-text-muted)] transition hover:bg-[var(--cs-elevated)] hover:text-[var(--cs-text)]"
                     >
                       <span className="material-symbols-outlined text-[16px]">chat_bubble_outline</span>
                       Send feedback
@@ -2811,9 +2852,7 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
         runtimeTone={runtimeTone}
         appVersionLabel={appVersionLabel}
         themeMode={themeMode}
-        onThemeToggle={() =>
-          setThemeMode((current) => (current === "light" ? "noctis" : "light"))
-        }
+        onThemeToggle={toggleTheme}
         onOpenSettings={() => scrollToSection("account", "explorer")}
       />
       {isDesktop ? (
@@ -2831,3 +2870,5 @@ export const HomePage = ({ onGlobalNotice }: HomePageProps) => {
     </main>
   );
 };
+
+export const HomePage = (props: HomePageProps) => <MotionConfig reducedMotion="user"><HomePageContent {...props} /></MotionConfig>;

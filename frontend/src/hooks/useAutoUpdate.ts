@@ -57,7 +57,7 @@ export const useAutoUpdate = () => {
     });
 
     return unsubscribe;
-  }, [isDesktop, syncUpdateState]);
+  }, [isDesktop]);
 
   useEffect(() => {
     const previousStatus = previousStatusRef.current;

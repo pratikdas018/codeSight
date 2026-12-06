@@ -33,7 +33,7 @@ export const TimelineTooltip = ({
           style={{ left: x }}
           className="pointer-events-none absolute bottom-[calc(100%+1rem)] z-30 w-[248px]"
         >
-          <div className="rounded-2xl border border-[rgba(114,255,112,0.12)] bg-[rgba(7,10,7,0.96)] px-3.5 py-3 shadow-[0_18px_44px_rgba(0,0,0,0.42)] backdrop-blur-xl">
+          <div className="rounded-2xl border border-[var(--cs-border-strong)] bg-[var(--cs-surface)] px-3.5 py-3 shadow-[0_18px_44px_rgba(0,0,0,0.42)] backdrop-blur-xl">
             <div className="text-[10px] uppercase tracking-[0.2em] text-[var(--cs-text-subtle)]">
               {isMarkerTooltip ? "Timeline Event" : "Step Preview"}
             </div>
@@ -61,8 +61,8 @@ export const TimelineTooltip = ({
                     className={clsx(
                       "rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em]",
                       preview.changedVariablesCount > 0
-                        ? "border-[rgba(114,255,112,0.18)] bg-[rgba(114,255,112,0.1)] text-[var(--cs-primary-bright)]"
-                        : "border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] text-[var(--cs-text-muted)]",
+                        ? "border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)]"
+                        : "border-[var(--cs-border)] bg-[var(--cs-elevated)] text-[var(--cs-text-muted)]",
                     )}
                   >
                     {preview.changedVariablesCount} change
@@ -72,7 +72,7 @@ export const TimelineTooltip = ({
                 <p className="font-mono text-xs text-[var(--cs-text-muted)]">
                   Line {preview.line}
                 </p>
-                <p className="rounded-xl border border-[rgba(255,255,255,0.04)] bg-black/10 px-2.5 py-2 font-mono text-[11px] leading-5 text-[var(--cs-text)]">
+                <p className="rounded-xl border border-[var(--cs-border)] bg-black/10 px-2.5 py-2 font-mono text-[11px] leading-5 text-[var(--cs-text)]">
                   {preview.codePreview || preview.description}
                 </p>
               </div>

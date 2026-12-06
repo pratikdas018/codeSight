@@ -3,20 +3,20 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../../utils/cn";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(114,255,112,0.16)] disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cs-focus)] disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
         default:
-          "border-transparent bg-[linear-gradient(135deg,#72ff70_0%,#00ff41_100%)] px-4 py-2.5 text-[#041005] shadow-[0_0_26px_rgba(0,255,65,0.14)] hover:brightness-110",
+          "border-transparent bg-[var(--cs-primary)] px-4 py-2.5 text-[var(--cs-on-primary)] hover:bg-[var(--cs-primary-hover)]",
         secondary:
-          "border-[var(--cs-border)] bg-[rgba(8,10,8,0.92)] px-4 py-2.5 text-[var(--cs-text)] hover:border-[rgba(114,255,112,0.18)] hover:bg-[rgba(18,24,18,0.9)]",
+          "border-[var(--cs-border)] bg-[var(--cs-surface)] px-4 py-2.5 text-[var(--cs-text)] hover:border-[var(--cs-border-strong)] hover:bg-[var(--cs-hover)]",
         ghost:
-          "border-transparent bg-transparent px-3 py-2 text-[var(--cs-text-muted)] hover:bg-[rgba(255,255,255,0.03)] hover:text-[var(--cs-text)]",
+          "border-transparent bg-transparent px-3 py-2 text-[var(--cs-text-muted)] hover:bg-[var(--cs-elevated)] hover:text-[var(--cs-text)]",
         outline:
-          "border-[rgba(114,255,112,0.18)] bg-[rgba(10,14,10,0.72)] px-4 py-2.5 text-[var(--cs-primary-bright)] hover:bg-[rgba(18,22,18,0.92)]",
+          "border-[var(--cs-border-strong)] bg-[var(--cs-surface)] px-4 py-2.5 text-[var(--cs-primary-bright)] hover:bg-[var(--cs-surface)]",
         danger:
-          "border border-rose-500/20 bg-rose-500/10 px-4 py-2.5 text-rose-100 hover:bg-rose-500/15",
+          "border border-rose-500/20 bg-rose-500/10 px-4 py-2.5 text-[var(--cs-error)] hover:bg-rose-500/15",
       },
       size: {
         default: "h-11",

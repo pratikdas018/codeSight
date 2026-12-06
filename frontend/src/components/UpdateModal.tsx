@@ -95,9 +95,9 @@ export const UpdateModal = ({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="w-[min(92vw,720px)] overflow-hidden border-[rgba(114,255,112,0.18)] bg-[radial-gradient(circle_at_top_left,rgba(114,255,112,0.16),transparent_34%),linear-gradient(180deg,rgba(12,18,12,0.98),rgba(7,10,7,0.98))] p-0">
-        <div className="border-b border-[rgba(114,255,112,0.12)] px-6 py-6 sm:px-8">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[rgba(114,255,112,0.18)] bg-[rgba(114,255,112,0.08)] px-3 py-1 text-xs font-medium uppercase tracking-[0.22em] text-[var(--cs-primary-bright)]">
+      <DialogContent className="w-[min(92vw,720px)] overflow-hidden border-[var(--cs-border-strong)] bg-[var(--cs-surface)] p-0">
+        <div className="border-b border-[var(--cs-border-strong)] px-6 py-6 sm:px-8">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] px-3 py-1 text-xs font-medium uppercase tracking-[0.22em] text-[var(--cs-primary-bright)]">
             <span aria-hidden="true">🚀</span>
             Update Center
           </div>
@@ -108,14 +108,14 @@ export const UpdateModal = ({
             </DialogDescription>
           </DialogHeader>
           <div className="mt-5 flex flex-wrap items-center gap-2 text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">
-            <span className="rounded-full border border-[var(--cs-border)] bg-[rgba(255,255,255,0.03)] px-3 py-1.5 text-[var(--cs-text)]">
+            <span className="rounded-full border border-[var(--cs-border)] bg-[var(--cs-elevated)] px-3 py-1.5 text-[var(--cs-text)]">
               Current v{updateState.currentVersion}
             </span>
-            <span className="rounded-full border border-[rgba(114,255,112,0.14)] bg-[rgba(114,255,112,0.08)] px-3 py-1.5 text-[var(--cs-primary-bright)]">
+            <span className="rounded-full border border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] px-3 py-1.5 text-[var(--cs-primary-bright)]">
               Latest v{latestVersion}
             </span>
             {releaseDate ? (
-              <span className="rounded-full border border-[var(--cs-border)] bg-[rgba(255,255,255,0.03)] px-3 py-1.5 text-[var(--cs-text-muted)]">
+              <span className="rounded-full border border-[var(--cs-border)] bg-[var(--cs-elevated)] px-3 py-1.5 text-[var(--cs-text-muted)]">
                 {releaseDate}
               </span>
             ) : null}
@@ -124,7 +124,7 @@ export const UpdateModal = ({
 
         <div className="space-y-6 px-6 py-6 sm:px-8">
           {updateState.releaseNotes.length > 0 ? (
-            <section className="rounded-[1.4rem] border border-[var(--cs-border)] bg-[rgba(255,255,255,0.025)] p-5">
+            <section className="rounded-[1.4rem] border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-5">
               <div className="text-xs uppercase tracking-[0.2em] text-[var(--cs-text-subtle)]">
                 What's New
               </div>
@@ -140,14 +140,14 @@ export const UpdateModal = ({
           ) : null}
 
           {updateState.status === "downloading" ? (
-            <section className="rounded-[1.4rem] border border-[rgba(114,255,112,0.14)] bg-[rgba(114,255,112,0.05)] p-5">
+            <section className="rounded-[1.4rem] border border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] p-5">
               <div className="flex items-center gap-3 text-[var(--cs-text)]">
                 <LoadingSpinner className="h-4 w-4 text-[var(--cs-primary-bright)]" />
                 <span className="text-sm font-medium">Downloading update...</span>
               </div>
-              <div className="mt-4 overflow-hidden rounded-full border border-[rgba(114,255,112,0.18)] bg-[rgba(255,255,255,0.03)]">
+              <div className="mt-4 overflow-hidden rounded-full border border-[var(--cs-border-strong)] bg-[var(--cs-elevated)]">
                 <div
-                  className="h-3 rounded-full bg-[linear-gradient(90deg,#72ff70_0%,#00ff41_100%)] transition-[width] duration-300"
+                  className="h-3 rounded-full bg-[var(--cs-primary)] transition-[width] duration-300"
                   style={{ width: `${Math.max(2, updateState.progressPercent)}%` }}
                 />
               </div>
@@ -165,7 +165,7 @@ export const UpdateModal = ({
           ) : null}
 
           {updateState.status === "error" ? (
-            <div className="rounded-[1.4rem] border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
+            <div className="rounded-[1.4rem] border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-[var(--cs-error)]">
               {updateState.errorMessage ?? updateState.message}
             </div>
           ) : null}

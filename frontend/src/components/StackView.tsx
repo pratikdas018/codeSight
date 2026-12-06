@@ -16,7 +16,7 @@ export const StackView = memo(
     const orderedFrames = useMemo(() => frames, [frames]);
 
     return (
-      <section className="min-w-0 rounded-[1.45rem] border border-[var(--cs-border)] bg-[rgba(10,12,10,0.82)] p-4 shadow-[0_18px_40px_rgba(0,0,0,0.24)]">
+      <section className="min-w-0 rounded-[1.45rem] border border-[var(--cs-border)] bg-[var(--cs-surface)] p-4 shadow-[0_18px_40px_rgba(0,0,0,0.24)]">
         <div className="flex items-center justify-between gap-3">
           <div>
             <div className="text-[11px] uppercase tracking-[0.22em] text-[var(--cs-text-subtle)]">
@@ -26,7 +26,7 @@ export const StackView = memo(
               Newest frames stay on top, with recursion depth and live locals visible.
             </p>
           </div>
-          <span className="rounded-full border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--cs-text-muted)]">
+          <span className="rounded-full border border-[var(--cs-border)] bg-[var(--cs-elevated)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--cs-text-muted)]">
             {frames.length} frame{frames.length === 1 ? "" : "s"}
           </span>
         </div>

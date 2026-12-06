@@ -95,7 +95,7 @@ export const AdminOverviewPage = () => {
       <Card className="overflow-hidden">
         <CardContent className="p-0">
           <div className="grid gap-0 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
-            <div className="border-b border-[var(--cs-border)] bg-[radial-gradient(circle_at_top_left,rgba(114,255,112,0.16),transparent_30%),linear-gradient(180deg,rgba(11,16,11,0.96),rgba(6,8,6,0.98))] p-5 sm:p-7 lg:border-b-0 lg:border-r">
+            <div className="border-b border-[var(--cs-border)] bg-[var(--cs-surface)] p-5 sm:p-7 lg:border-b-0 lg:border-r">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="success">Realtime admin stream</Badge>
                 <Badge variant="info">{metrics.activeUsersOnline} online now</Badge>
@@ -108,7 +108,7 @@ export const AdminOverviewPage = () => {
                 and error pressure without leaving the product.
               </p>
               <div className="mt-6 grid gap-3 md:grid-cols-3">
-                <div className="min-w-0 rounded-2xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.03)] p-4">
+                <div className="min-w-0 rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4">
                   <div className="flex items-center gap-2 break-words text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">
                     <UsersRound className="h-4 w-4 text-[var(--cs-primary)]" />
                     User pulse
@@ -118,7 +118,7 @@ export const AdminOverviewPage = () => {
                   </div>
                   <p className="mt-2 text-sm leading-6 text-[var(--cs-text-muted)]">Active learners today</p>
                 </div>
-                <div className="min-w-0 rounded-2xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.03)] p-4">
+                <div className="min-w-0 rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4">
                   <div className="flex items-center gap-2 break-words text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">
                     <Zap className="h-4 w-4 text-[var(--cs-primary)]" />
                     Runtime
@@ -128,7 +128,7 @@ export const AdminOverviewPage = () => {
                   </div>
                   <p className="mt-2 text-sm leading-6 text-[var(--cs-text-muted)]">Execution success rate</p>
                 </div>
-                <div className="min-w-0 rounded-2xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.03)] p-4">
+                <div className="min-w-0 rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4">
                   <div className="flex items-center gap-2 break-words text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">
                     <Sparkles className="h-4 w-4 text-[var(--cs-primary)]" />
                     Learning
@@ -165,7 +165,7 @@ export const AdminOverviewPage = () => {
                 ].map((item) => (
                   <div
                     key={item.label}
-                    className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] px-4 py-3"
+                    className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] px-4 py-3"
                   >
                     <div>
                       <div className="text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">
@@ -248,13 +248,13 @@ export const AdminOverviewPage = () => {
               <AreaChart data={activitySeries}>
                 <defs>
                   <linearGradient id="overview-activity" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#72ff70" stopOpacity={0.4} />
-                    <stop offset="100%" stopColor="#72ff70" stopOpacity={0.02} />
+                    <stop offset="0%" stopColor="var(--cs-chart-primary)" stopOpacity={0.4} />
+                    <stop offset="100%" stopColor="var(--cs-chart-primary)" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
-                <XAxis dataKey="label" stroke="#6f8a71" tick={{ fontSize: 11 }} />
-                <YAxis stroke="#6f8a71" tick={{ fontSize: 11 }} width={28} />
+                <CartesianGrid stroke="var(--cs-border)" vertical={false} />
+                <XAxis dataKey="label" stroke="var(--cs-text-subtle)" tick={{ fontSize: 11 }} />
+                <YAxis stroke="var(--cs-text-subtle)" tick={{ fontSize: 11 }} width={28} />
                 <Tooltip
                   contentStyle={{
                     borderRadius: 18,
@@ -265,7 +265,7 @@ export const AdminOverviewPage = () => {
                 <Area
                   type="monotone"
                   dataKey="value"
-                  stroke="#72ff70"
+                  stroke="var(--cs-chart-primary)"
                   fill="url(#overview-activity)"
                   strokeWidth={2.5}
                 />
@@ -301,7 +301,7 @@ export const AdminOverviewPage = () => {
                   innerRadius={52}
                   outerRadius={92}
                   paddingAngle={6}
-                  fill="#72ff70"
+                  fill="var(--cs-chart-primary)"
                 />
                 <Tooltip
                   contentStyle={{
@@ -328,7 +328,7 @@ export const AdminOverviewPage = () => {
               sessions.slice(0, 6).map((session) => (
                 <div
                   key={session.id}
-                  className="flex flex-col gap-3 rounded-2xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] p-4 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>
                     <div className="flex items-center gap-2 text-sm text-[var(--cs-text)]">
