@@ -49,7 +49,7 @@ export const ArrayVisualizer = memo(({ arrays }: ArrayVisualizerProps) => {
   }
 
   return (
-    <section className="rounded-[1.45rem] border border-[var(--cs-border)] bg-[rgba(10,12,10,0.82)] p-4 shadow-[0_18px_40px_rgba(0,0,0,0.24)]">
+    <section className="rounded-[1.45rem] border border-[var(--cs-border)] bg-[var(--cs-surface)] p-4 shadow-[0_18px_40px_rgba(0,0,0,0.24)]">
       <div className="flex items-center justify-between gap-3">
         <div>
           <div className="text-[11px] uppercase tracking-[0.22em] text-[var(--cs-text-subtle)]">
@@ -59,7 +59,7 @@ export const ArrayVisualizer = memo(({ arrays }: ArrayVisualizerProps) => {
             Indexed cells, resize hints, and changed values stay synchronized with playback.
           </p>
         </div>
-        <span className="rounded-full border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--cs-text-muted)]">
+        <span className="rounded-full border border-[var(--cs-border)] bg-[var(--cs-elevated)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--cs-text-muted)]">
           {arrays.length} tracked
         </span>
       </div>
@@ -69,7 +69,7 @@ export const ArrayVisualizer = memo(({ arrays }: ArrayVisualizerProps) => {
           <motion.article
             key={array.id}
             layout
-            className="rounded-[1.3rem] border border-[rgba(255,255,255,0.05)] bg-[rgba(7,9,7,0.92)] p-3"
+            className="rounded-[1.3rem] border border-[var(--cs-border)] bg-[var(--cs-surface)] p-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -83,15 +83,15 @@ export const ArrayVisualizer = memo(({ arrays }: ArrayVisualizerProps) => {
                   <span>capacity {array.capacity}</span>
                 </div>
               </div>
-              <div className="rounded-full border border-[rgba(114,255,112,0.16)] bg-[rgba(114,255,112,0.08)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--cs-primary-bright)]">
+              <div className="rounded-full border border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--cs-primary-bright)]">
                 {array.highlightedIndices.length} updated
               </div>
             </div>
 
             <div className="mt-3">
-              <div className="mb-3 h-2 overflow-hidden rounded-full bg-[rgba(255,255,255,0.06)]">
+              <div className="mb-3 h-2 overflow-hidden rounded-full bg-[var(--cs-elevated)]">
                 <motion.div
-                  className="h-full rounded-full bg-[linear-gradient(90deg,#00ff41,#72ff70)]"
+                  className="h-full rounded-full bg-[var(--cs-primary)]"
                   initial={false}
                   animate={{
                     width: `${array.capacity === 0 ? 0 : (array.size / array.capacity) * 100}%`,
@@ -125,7 +125,7 @@ export const ArrayVisualizer = memo(({ arrays }: ArrayVisualizerProps) => {
                               ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-100"
                               : cell.diffState === "updated"
                                 ? "border-amber-300/30 bg-amber-300/10 text-amber-100"
-                                : "border-[rgba(255,255,255,0.06)] bg-[rgba(15,18,15,0.96)] text-[var(--cs-text)]",
+                                : "border-[var(--cs-border)] bg-[var(--cs-surface)] text-[var(--cs-text)]",
                           )}
                         >
                           {cell.displayValue}

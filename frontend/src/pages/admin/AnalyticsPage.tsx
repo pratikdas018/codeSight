@@ -30,11 +30,11 @@ export const AnalyticsPage = () => {
         <div className="h-[320px]">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data.dailyActiveUsers}>
-              <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
-              <XAxis dataKey="label" stroke="#6f8a71" />
-              <YAxis stroke="#6f8a71" />
-              <Tooltip contentStyle={{ borderRadius: 18, border: "1px solid rgba(114,255,112,0.18)", background: "rgba(8,10,8,0.96)" }} />
-              <Line type="monotone" dataKey="value" stroke="#72ff70" strokeWidth={2.5} dot={false} />
+              <CartesianGrid stroke="var(--cs-border)" vertical={false} />
+              <XAxis dataKey="label" stroke="var(--cs-text-subtle)" />
+              <YAxis stroke="var(--cs-text-subtle)" />
+              <Tooltip contentStyle={{ borderRadius: 18, border: "1px solid var(--cs-border)", background: "var(--cs-surface)", color: "var(--cs-text)" }} />
+              <Line type="monotone" dataKey="value" stroke="var(--cs-chart-primary)" strokeWidth={2.5} dot={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -44,11 +44,11 @@ export const AnalyticsPage = () => {
         <div className="h-[320px]">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data.executionTrends}>
-              <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
-              <XAxis dataKey="label" stroke="#6f8a71" />
-              <YAxis stroke="#6f8a71" />
-              <Tooltip contentStyle={{ borderRadius: 18, border: "1px solid rgba(114,255,112,0.18)", background: "rgba(8,10,8,0.96)" }} />
-              <Bar dataKey="value" fill="#72ff70" radius={[10, 10, 0, 0]} />
+              <CartesianGrid stroke="var(--cs-border)" vertical={false} />
+              <XAxis dataKey="label" stroke="var(--cs-text-subtle)" />
+              <YAxis stroke="var(--cs-text-subtle)" />
+              <Tooltip contentStyle={{ borderRadius: 18, border: "1px solid var(--cs-border)", background: "var(--cs-surface)", color: "var(--cs-text)" }} />
+              <Bar dataKey="value" fill="var(--cs-chart-primary)" radius={[10, 10, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -58,12 +58,12 @@ export const AnalyticsPage = () => {
         <div className="h-[320px]">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data.executionSuccessVsFailure}>
-              <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
-              <XAxis dataKey="label" stroke="#6f8a71" />
-              <YAxis stroke="#6f8a71" />
-              <Tooltip contentStyle={{ borderRadius: 18, border: "1px solid rgba(114,255,112,0.18)", background: "rgba(8,10,8,0.96)" }} />
+              <CartesianGrid stroke="var(--cs-border)" vertical={false} />
+              <XAxis dataKey="label" stroke="var(--cs-text-subtle)" />
+              <YAxis stroke="var(--cs-text-subtle)" />
+              <Tooltip contentStyle={{ borderRadius: 18, border: "1px solid var(--cs-border)", background: "var(--cs-surface)", color: "var(--cs-text)" }} />
               <Legend />
-              <Line type="monotone" dataKey="value" name="Success" stroke="#72ff70" strokeWidth={2.5} dot={false} />
+              <Line type="monotone" dataKey="value" name="Success" stroke="var(--cs-chart-primary)" strokeWidth={2.5} dot={false} />
               <Line type="monotone" dataKey="secondaryValue" name="Failure" stroke="#fb7185" strokeWidth={2.5} dot={false} />
             </LineChart>
           </ResponsiveContainer>
@@ -76,15 +76,15 @@ export const AnalyticsPage = () => {
             <AreaChart data={data.userGrowth}>
               <defs>
                 <linearGradient id="user-growth-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#72ff70" stopOpacity={0.42} />
-                  <stop offset="100%" stopColor="#72ff70" stopOpacity={0.03} />
+                  <stop offset="0%" stopColor="var(--cs-chart-primary)" stopOpacity={0.42} />
+                  <stop offset="100%" stopColor="var(--cs-chart-primary)" stopOpacity={0.03} />
                 </linearGradient>
               </defs>
-              <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
-              <XAxis dataKey="label" stroke="#6f8a71" />
-              <YAxis stroke="#6f8a71" />
-              <Tooltip contentStyle={{ borderRadius: 18, border: "1px solid rgba(114,255,112,0.18)", background: "rgba(8,10,8,0.96)" }} />
-              <Area type="monotone" dataKey="value" stroke="#72ff70" fill="url(#user-growth-fill)" strokeWidth={2.5} />
+              <CartesianGrid stroke="var(--cs-border)" vertical={false} />
+              <XAxis dataKey="label" stroke="var(--cs-text-subtle)" />
+              <YAxis stroke="var(--cs-text-subtle)" />
+              <Tooltip contentStyle={{ borderRadius: 18, border: "1px solid var(--cs-border)", background: "var(--cs-surface)", color: "var(--cs-text)" }} />
+              <Area type="monotone" dataKey="value" stroke="var(--cs-chart-primary)" fill="url(#user-growth-fill)" strokeWidth={2.5} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -94,12 +94,12 @@ export const AnalyticsPage = () => {
         <div className="h-[340px]">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data.languagePopularity}>
-              <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
-              <XAxis dataKey="language" stroke="#6f8a71" />
-              <YAxis stroke="#6f8a71" />
-              <Tooltip contentStyle={{ borderRadius: 18, border: "1px solid rgba(114,255,112,0.18)", background: "rgba(8,10,8,0.96)" }} />
+              <CartesianGrid stroke="var(--cs-border)" vertical={false} />
+              <XAxis dataKey="language" stroke="var(--cs-text-subtle)" />
+              <YAxis stroke="var(--cs-text-subtle)" />
+              <Tooltip contentStyle={{ borderRadius: 18, border: "1px solid var(--cs-border)", background: "var(--cs-surface)", color: "var(--cs-text)" }} />
               <Legend />
-              <Bar dataKey="total" fill="#72ff70" radius={[10, 10, 0, 0]} />
+              <Bar dataKey="total" fill="var(--cs-chart-primary)" radius={[10, 10, 0, 0]} />
               <Bar dataKey="failed" fill="#fb7185" radius={[10, 10, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>

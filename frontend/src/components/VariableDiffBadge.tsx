@@ -12,9 +12,9 @@ const toneMap: Record<VisualVariable["change"], string> = {
   updated:
     "border-amber-300/20 bg-amber-300/10 text-amber-100 shadow-[0_0_18px_rgba(251,191,36,0.16)]",
   removed:
-    "border-rose-300/20 bg-rose-300/10 text-rose-100 shadow-[0_0_18px_rgba(244,63,94,0.16)]",
+    "border-rose-300/20 bg-rose-300/10 text-[var(--cs-error)] shadow-[0_0_18px_rgba(244,63,94,0.16)]",
   unchanged:
-    "border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] text-[var(--cs-text-muted)]",
+    "border-[var(--cs-border)] bg-[var(--cs-elevated)] text-[var(--cs-text-muted)]",
 };
 
 const labelMap: Record<VisualVariable["change"], string> = {

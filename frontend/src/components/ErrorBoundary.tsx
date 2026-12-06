@@ -26,16 +26,16 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     }
 
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#050505] px-6 py-10 text-slate-100">
+      <main className="flex min-h-screen items-center justify-center bg-[var(--cs-bg)] px-6 py-10 text-slate-100">
         <section className="w-full max-w-xl rounded-3xl border border-[#262626] bg-[#101010] p-8 shadow-2xl">
           <CodeSightLogo compact />
-          <div className="mt-8 text-xs uppercase tracking-[0.24em] text-[#6c7c6d]">
+          <div className="mt-8 text-xs uppercase tracking-[0.24em] text-[var(--cs-text-subtle)]">
             Workspace recovery
           </div>
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[#ebffe2]">
+          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[var(--cs-text)]">
             AlgoLoom needs to restart this view.
           </h1>
-          <p className="mt-4 text-sm leading-7 text-[#9aad9e]">
+          <p className="mt-4 text-sm leading-7 text-[var(--cs-text-muted)]">
             The workspace encountered an unexpected display error. Your saved snippets and account data are not removed.
           </p>
           <button

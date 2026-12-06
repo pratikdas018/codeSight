@@ -12,7 +12,7 @@ export const SystemHealthPanel = ({ health }: { health: SystemHealthSnapshot }) 
       </CardDescription>
     </CardHeader>
     <CardContent className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
-      <div className="min-w-0 rounded-2xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] p-4">
+      <div className="min-w-0 rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4">
         <div className="flex items-center gap-2 text-[var(--cs-text)]">
           <Server className="h-4 w-4 text-[var(--cs-primary)]" />
           Backend
@@ -27,7 +27,7 @@ export const SystemHealthPanel = ({ health }: { health: SystemHealthSnapshot }) 
         </div>
       </div>
 
-      <div className="min-w-0 rounded-2xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] p-4 sm:col-span-2 2xl:col-span-1">
+      <div className="min-w-0 rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4 sm:col-span-2 2xl:col-span-1">
         <div className="flex items-center gap-2 text-[var(--cs-text)]">
           <Cpu className="h-4 w-4 text-[var(--cs-primary)]" />
           Runtime
@@ -40,7 +40,7 @@ export const SystemHealthPanel = ({ health }: { health: SystemHealthSnapshot }) 
         </p>
       </div>
 
-      <div className="min-w-0 rounded-2xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] p-4">
+      <div className="min-w-0 rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4">
         <div className="flex items-center gap-2 text-[var(--cs-text)]">
           <Wifi className="h-4 w-4 text-[var(--cs-primary)]" />
           Renderer

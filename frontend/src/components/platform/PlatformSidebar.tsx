@@ -47,7 +47,7 @@ export const PlatformSidebar = () => {
                     to={item.href}
                     end={item.id === "home" || item.id === "playground"}
                     onClick={() => setOpen(false)}
-                    className={({ isActive }) => `group flex items-center gap-3 overflow-hidden whitespace-nowrap rounded-xl px-3 py-3 text-sm transition ${isActive ? "bg-[rgba(39,211,194,0.12)] text-[var(--cs-primary-bright)]" : "text-[var(--cs-text-muted)] hover:bg-[var(--cs-surface)] hover:text-[var(--cs-text)]"}`}
+                    className={({ isActive }) => `group flex items-center gap-3 overflow-hidden whitespace-nowrap rounded-xl px-3 py-3 text-sm transition ${isActive ? "bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)]" : "text-[var(--cs-text-muted)] hover:bg-[var(--cs-surface)] hover:text-[var(--cs-text)]"}`}
                   >
                     <item.icon className="h-4 w-4 shrink-0" />
                     <span className="min-w-0 overflow-hidden whitespace-nowrap lg:opacity-0 lg:transition-opacity lg:duration-200 lg:group-hover/sidebar:opacity-100"><span className="block font-medium">{item.label}</span><span className="block truncate text-[11px] text-[var(--cs-text-subtle)]">{item.description}</span></span>

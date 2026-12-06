@@ -14,13 +14,13 @@ const diffTone = {
   allocated: "border-emerald-400/30 bg-emerald-400/10",
   freed: "border-rose-400/30 bg-rose-400/10",
   updated: "border-amber-300/30 bg-amber-300/10",
-  unchanged: "border-[var(--cs-border)] bg-[rgba(12,15,12,0.92)]",
+  unchanged: "border-[var(--cs-border)] bg-[var(--cs-surface)]",
 } as const;
 
 const pointerTone = {
   valid: "text-[var(--cs-primary-bright)]",
-  null: "text-[#7c8c77]",
-  dangling: "text-[#f87171]",
+  null: "text-[var(--cs-text-subtle)]",
+  dangling: "text-[var(--cs-error)]",
 } as const;
 
 const SlotRow = ({
@@ -32,7 +32,7 @@ const SlotRow = ({
 }) => (
   <div
     ref={registerNode?.(slot.anchorId)}
-    className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[rgba(255,255,255,0.04)] bg-[rgba(8,10,8,0.94)] px-3 py-2"
+    className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] px-3 py-2"
   >
     <div className="min-w-0 flex-1">
       <div className="truncate font-mono text-xs text-[var(--cs-text)]">
@@ -86,7 +86,7 @@ export const StackFrame = ({
       <div
         className={clsx(
           "absolute bottom-0 left-0 top-0 w-1",
-          frame.isActive ? "bg-[var(--cs-primary)]" : "bg-[rgba(255,255,255,0.06)]",
+          frame.isActive ? "bg-[var(--cs-primary)]" : "bg-[var(--cs-elevated)]",
         )}
       />
 
@@ -101,11 +101,11 @@ export const StackFrame = ({
             <span className="text-sm font-semibold text-[var(--cs-text)]">
               {frame.isGlobal ? "global scope" : `${frame.name}()`}
             </span>
-            <span className="rounded-full border border-[rgba(114,255,112,0.14)] bg-[rgba(114,255,112,0.08)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--cs-primary-bright)]">
+            <span className="rounded-full border border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--cs-primary-bright)]">
               depth {frame.depth}
             </span>
             {frame.recursionDepth > 0 ? (
-              <span className="rounded-full border border-[rgba(255,255,255,0.06)] bg-[rgba(255,255,255,0.03)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--cs-text-subtle)]">
+              <span className="rounded-full border border-[var(--cs-border)] bg-[var(--cs-elevated)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--cs-text-subtle)]">
                 recursion {frame.recursionDepth}
               </span>
             ) : null}

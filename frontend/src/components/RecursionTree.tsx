@@ -9,7 +9,7 @@ interface RecursionTreeProps {
 
 const renderNode = (node: RecursionNodeModel) => (
   <div key={node.id} className="relative pl-5">
-    <div className="absolute left-1.5 top-0 h-full w-px bg-[rgba(255,255,255,0.06)]" />
+    <div className="absolute left-1.5 top-0 h-full w-px bg-[var(--cs-elevated)]" />
     <motion.div
       layout
       initial={{ opacity: 0, x: -8 }}
@@ -17,10 +17,10 @@ const renderNode = (node: RecursionNodeModel) => (
       className={clsx(
         "relative rounded-xl border px-3 py-2.5",
         node.active
-          ? "border-[rgba(114,255,112,0.26)] bg-[rgba(114,255,112,0.09)] shadow-[0_0_24px_rgba(114,255,112,0.08)]"
+          ? "border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] shadow-[0_0_24px_rgba(114,255,112,0.08)]"
           : node.diffState === "updated"
             ? "border-amber-300/28 bg-amber-300/10"
-            : "border-[rgba(255,255,255,0.06)] bg-[rgba(7,9,7,0.92)]",
+            : "border-[var(--cs-border)] bg-[var(--cs-surface)]",
       )}
     >
       <div className="text-sm font-semibold text-[var(--cs-text)]">{node.name}()</div>
@@ -42,7 +42,7 @@ export const RecursionTree = memo(({ roots }: RecursionTreeProps) => {
   }
 
   return (
-    <section className="rounded-[1.45rem] border border-[var(--cs-border)] bg-[rgba(10,12,10,0.82)] p-4 shadow-[0_18px_40px_rgba(0,0,0,0.24)]">
+    <section className="rounded-[1.45rem] border border-[var(--cs-border)] bg-[var(--cs-surface)] p-4 shadow-[0_18px_40px_rgba(0,0,0,0.24)]">
       <div>
         <div className="text-[11px] uppercase tracking-[0.22em] text-[var(--cs-text-subtle)]">
           Recursion Tree

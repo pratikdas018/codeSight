@@ -73,7 +73,7 @@ export const ErrorsPage = () => {
             </div>
           ) : (
             filteredCrashes.map((crash) => (
-              <div key={crash.id} className="rounded-[1.5rem] border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] p-5">
+              <div key={crash.id} className="rounded-[1.5rem] border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-5">
                 <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                   <div>
                     <div className="flex flex-wrap gap-2">
@@ -93,7 +93,7 @@ export const ErrorsPage = () => {
                     Copy stack
                   </Button>
                 </div>
-                <pre className="mt-4 overflow-auto rounded-2xl border border-[var(--cs-border)] bg-[#050505] p-4 font-mono text-xs leading-6 text-[var(--cs-text-muted)]">
+                <pre className="mt-4 overflow-auto rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-bg)] p-4 font-mono text-xs leading-6 text-[var(--cs-text-muted)]">
                   {crash.stackTrace || "No stack trace captured."}
                 </pre>
               </div>

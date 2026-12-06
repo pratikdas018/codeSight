@@ -1,10 +1,8 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
-import { AuthConfirmScreen } from "./components/AuthConfirmScreen";
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+
 import { AppStatusScreen } from "./components/AppStatusScreen";
-import { AuthScreen } from "./components/AuthScreen";
-import { ToastViewport } from "./components/ToastViewport";
+
 import { useAdminAccess } from "./hooks/useAdminAccess";
 import { useAuth } from "./hooks/useAuth";
 import { hasSupabaseConfig, SUPABASE_CONFIG_ERROR } from "./lib/supabase";
@@ -12,6 +10,11 @@ import { captureCrashReportSafe, trackUserActivitySafe } from "./services/analyt
 import { createRendererLogger, logStructuredEntry } from "./utils/logger";
 import type { Notice } from "./utils/types";
 import { Seo } from "./seo";
+import { safeReturnPath } from "./config/playgroundLinks";
+
+const AuthScreen = lazy(() => import("./components/AuthScreen").then((module) => ({ default: module.AuthScreen })));
+const AuthConfirmScreen = lazy(() => import("./components/AuthConfirmScreen").then((module) => ({ default: module.AuthConfirmScreen })));
+const ToastViewport = lazy(() => import("./components/ToastViewport").then((module) => ({ default: module.ToastViewport })));
 
 const HomePage = lazy(() =>
   import("./pages/HomePage").then((module) => ({
@@ -98,11 +101,13 @@ const FeedbackPage = lazy(() =>
 );
 
 const App = () => {
+  const location = useLocation();
   const [notice, setNotice] = useState<Notice | null>(null);
   const rendererLogger = createRendererLogger("RENDERER");
-  const isAuthConfirmRoute = window.location.pathname === "/auth/confirm";
+  const isAuthConfirmRoute = location.pathname === "/auth/confirm";
   const isElectron = Boolean(window.electronAPI?.env.isElectron);
-  const isAuthEntry = new URLSearchParams(window.location.search).get("auth") === "1";
+  const isAuthEntry = new URLSearchParams(location.search).get("auth") === "1";
+  useEffect(() => { window.scrollTo(0, 0); }, [location.pathname, isAuthEntry]);
   const {
     user,
     pendingConfirmationEmail,
@@ -181,9 +186,9 @@ const App = () => {
     });
   }, [user?.id]);
 
-  const isPublicAlgorithmRoute = window.location.pathname === "/algorithms";
+  const isPublicAlgorithmRoute = location.pathname === "/algorithms";
 
-  if (!hasSupabaseConfig && !isPublicAlgorithmRoute && window.location.pathname !== "/" && window.location.pathname !== "/auth/confirm") {
+  if (!hasSupabaseConfig && !isPublicAlgorithmRoute && location.pathname !== "/" && location.pathname !== "/auth/confirm") {
     return (
       <>
         {seo}
@@ -200,7 +205,7 @@ const App = () => {
     return (
       <>
         {seo}
-        <AuthConfirmScreen />
+        <Suspense fallback={<AppStatusScreen eyebrow="Account" title="Opening sign-in confirmation." description="Preparing your account confirmation." showSpinner />}><AuthConfirmScreen /></Suspense>
       </>
     );
   }
@@ -212,14 +217,9 @@ const App = () => {
         <Route
           path="/"
           element={
-            <AnimatePresence mode="wait">
+            <>
               {!isElectron && !isAuthEntry ? (
-                <motion.div
-                  key="landing"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.24, ease: "easeOut" }}
-                >
+                <div key="landing">
                   <Suspense
                     fallback={
                       <AppStatusScreen
@@ -232,24 +232,20 @@ const App = () => {
                   >
                     <PublicLandingPage />
                   </Suspense>
-                </motion.div>
+                </div>
               ) : isLoading ? (
-                <motion.div key="loading" exit={{ opacity: 0 }}>
+                <div key="loading">
                   <AppStatusScreen
                     eyebrow="Launching"
                     title="Restoring your secure desktop session."
                     description="AlgoLoom checks for an existing Supabase session before the workspace can render."
                     showSpinner
                   />
-                </motion.div>
+                </div>
+              ) : user && !isElectron ? (
+                <Navigate to={safeReturnPath(new URLSearchParams(location.search).get("next"))} replace />
               ) : user ? (
-                <motion.div
-                  key="workspace"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.24, ease: "easeOut" }}
-                >
+                <div key="workspace">
                   <Suspense
                     fallback={
                       <AppStatusScreen
@@ -262,25 +258,19 @@ const App = () => {
                   >
                     <HomePage onGlobalNotice={setNotice} />
                   </Suspense>
-                </motion.div>
+                </div>
               ) : (
-                <motion.div
-                  key="auth"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.24, ease: "easeOut" }}
-                >
-                  <AuthScreen
+                <div key="auth">
+                  <Suspense fallback={<AppStatusScreen eyebrow="Account" title="Opening sign in." description="Preparing secure sign in." showSpinner />}><AuthScreen
                     isAuthenticating={isAuthenticating}
                     pendingConfirmationEmail={pendingConfirmationEmail}
                     onAuthenticate={authenticate}
                     onResendConfirmation={resendConfirmation}
                     onNotice={setNotice}
-                  />
-                </motion.div>
+                  /></Suspense>
+                </div>
               )}
-            </AnimatePresence>
+            </>
           }
         />
         <Route
@@ -424,7 +414,7 @@ const App = () => {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <ToastViewport notice={notice} onDismiss={() => setNotice(null)} />
+      {notice && <Suspense fallback={null}><ToastViewport notice={notice} onDismiss={() => setNotice(null)} /></Suspense>}
     </>
   );
 };
@@ -477,6 +467,7 @@ const ProtectedPlatformRoute = ({
   isAuthenticated: boolean;
   children: ReactNode;
 }) => {
+  const location = useLocation();
   if (isLoading) {
     return (
       <AppStatusScreen
@@ -488,7 +479,7 @@ const ProtectedPlatformRoute = ({
     );
   }
 
-  return isAuthenticated ? children : <Navigate to="/" replace />;
+  return isAuthenticated ? children : <Navigate to={`/?auth=1&next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
 };
 
 const AdminRouteFallback = ({ title }: { title: string }) => (

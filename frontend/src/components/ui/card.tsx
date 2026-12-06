@@ -8,7 +8,7 @@ export const Card = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "relative overflow-hidden rounded-[1.6rem] border border-[var(--cs-border)] bg-[linear-gradient(180deg,rgba(18,22,18,0.92),rgba(8,10,8,0.96))] backdrop-blur-xl",
+      "relative overflow-hidden rounded-[1.6rem] border border-[var(--cs-border)] bg-[var(--cs-surface)] backdrop-blur-xl",
       "shadow-[0_24px_80px_rgba(0,0,0,0.32)] before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:border before:border-white/[0.03] before:content-['']",
       className,
     )}

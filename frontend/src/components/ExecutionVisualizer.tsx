@@ -66,7 +66,7 @@ const ExplanationTab = ({
 }) => (
   <div className="space-y-3">
     {/* Current executing line — hero element */}
-    <div className="rounded-xl border border-[rgba(114,255,112,0.16)] bg-[rgba(10,16,10,0.96)] px-4 py-3">
+    <div className="rounded-xl border border-[var(--cs-border-strong)] bg-[var(--cs-surface)] px-4 py-3">
       <div className="mb-1.5 text-[10px] uppercase tracking-[0.2em] text-[var(--cs-text-subtle)]">
         {explanationMode === "beginner" ? "Current step" : "Executing now"}
       </div>
@@ -80,7 +80,7 @@ const ExplanationTab = ({
     </div>
 
     {/* Explanation — the hero */}
-    <div className="rounded-xl border border-[var(--cs-border)] bg-[rgba(11,14,11,0.92)] px-4 py-3">
+    <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] px-4 py-3">
       <div className="mb-1.5 text-[10px] uppercase tracking-[0.2em] text-[var(--cs-text-subtle)]">
         {explanationMode === "beginner" ? "Why this matters" : "Runtime explanation"}
       </div>
@@ -94,7 +94,7 @@ const ExplanationTab = ({
     </div>
 
     {explanationMode === "developer" ? (
-      <div className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--cs-border)] bg-[rgba(11,14,11,0.92)] px-4 py-3 text-xs">
+      <div className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] px-4 py-3 text-xs">
         <div><div className="text-[10px] uppercase tracking-[0.16em] text-[var(--cs-text-subtle)]">Function</div><div className="mt-1 font-mono text-[var(--cs-text)]">{frame.functionName || "global"}</div></div>
         <div><div className="text-[10px] uppercase tracking-[0.16em] text-[var(--cs-text-subtle)]">Event</div><div className="mt-1 font-mono text-[var(--cs-text)]">{frame.eventLabel}</div></div>
         <div><div className="text-[10px] uppercase tracking-[0.16em] text-[var(--cs-text-subtle)]">Trace</div><div className="mt-1 text-[var(--cs-text)]">{frame.runtime.traceQuality}</div></div>
@@ -104,7 +104,7 @@ const ExplanationTab = ({
 
     {/* Console output — compact, secondary */}
     {frame.runtime.consolePreview.length > 0 ? (
-      <div className="rounded-xl border border-[var(--cs-border)] bg-[rgba(11,14,11,0.92)] px-4 py-3">
+      <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] px-4 py-3">
         <div className="mb-1.5 text-[10px] uppercase tracking-[0.2em] text-[var(--cs-text-subtle)]">
           Console
         </div>
@@ -131,7 +131,7 @@ const ExplanationTab = ({
             <div className="text-[10px] uppercase tracking-[0.18em] text-rose-300">
               {diagnostic.phase} error
             </div>
-            <div className="mt-1 text-sm font-medium text-rose-100">
+            <div className="mt-1 text-sm font-medium text-[var(--cs-error)]">
               {diagnostic.summary}
             </div>
             {diagnostic.line ? (
@@ -150,7 +150,7 @@ const ExplanationTab = ({
       frame.runtime.heapBlockCount > 0) ? (
       <div className="flex flex-wrap gap-1.5 pt-1">
         {frame.runtime.changedVariableCount > 0 ? (
-          <span className="rounded-full border border-[rgba(114,255,112,0.14)] bg-[rgba(114,255,112,0.06)] px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] text-[var(--cs-primary-bright)]">
+          <span className="rounded-full border border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] text-[var(--cs-primary-bright)]">
             {frame.runtime.changedVariableCount} change
             {frame.runtime.changedVariableCount === 1 ? "" : "s"}
           </span>
@@ -263,7 +263,7 @@ const StackFrameCard = ({
         className={clsx(
           "rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-[0.14em]",
           frame.isActive
-            ? "border-[rgba(114,255,112,0.16)] bg-[rgba(114,255,112,0.08)] text-[var(--cs-primary-bright)]"
+            ? "border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)]"
             : "border-[var(--cs-border)] text-[var(--cs-text-subtle)]",
         )}
       >
@@ -278,7 +278,7 @@ const StackFrameCard = ({
     ) : null}
 
     {returnPreview && frame.isActive ? (
-      <div className="mt-2 rounded-lg border border-[rgba(114,255,112,0.14)] bg-[rgba(114,255,112,0.07)] px-3 py-1.5 text-xs text-[var(--cs-primary-bright)]">
+      <div className="mt-2 rounded-lg border border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] px-3 py-1.5 text-xs text-[var(--cs-primary-bright)]">
         {returnPreview}
       </div>
     ) : null}
@@ -379,7 +379,7 @@ const HeapBlockCard = ({
       <div className="flex items-center justify-between gap-2">
         <div className="font-mono text-sm text-[var(--cs-text)]">{block.title}</div>
         {changedCells.length > 0 ? (
-          <span className="rounded-full border border-[rgba(114,255,112,0.16)] bg-[rgba(114,255,112,0.08)] px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-[var(--cs-primary-bright)]">
+          <span className="rounded-full border border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-[var(--cs-primary-bright)]">
             {changedCells.length} changed
           </span>
         ) : null}
@@ -442,8 +442,8 @@ const TabButton = ({
         className={clsx(
           "rounded-full px-1.5 py-0.5 font-mono text-[9px]",
           tab === activeTab
-            ? "bg-[rgba(114,255,112,0.16)] text-[var(--cs-primary-bright)]"
-            : "bg-[rgba(255,255,255,0.06)] text-[var(--cs-text-subtle)]",
+            ? "bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)]"
+            : "bg-[var(--cs-elevated)] text-[var(--cs-text-subtle)]",
         )}
       >
         {badge}
@@ -524,7 +524,7 @@ export const ExecutionVisualizer = memo(
     return (
       <aside
         className={clsx(
-          "flex min-h-[28rem] flex-col overflow-hidden rounded-[1.6rem] border border-[var(--cs-border)] bg-[rgba(8,11,8,0.97)] shadow-[0_20px_60px_rgba(0,0,0,0.38)] transition-all",
+          "flex min-h-[28rem] flex-col overflow-hidden rounded-[1.6rem] border border-[var(--cs-border)] bg-[var(--cs-surface)] shadow-[0_20px_60px_rgba(0,0,0,0.38)] transition-all",
           focusMode ? "opacity-80 hover:opacity-100" : "",
         )}
       >

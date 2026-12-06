@@ -61,7 +61,7 @@ export const FooterBar = ({
     className="fixed inset-x-0 z-40 px-3 pb-3"
     style={{ bottom: "max(env(safe-area-inset-bottom, 0px), 8px)" }}
   >
-    <div className="mx-auto flex h-9 max-w-[1900px] items-center justify-between gap-3 rounded-xl border border-[var(--cs-border)] bg-[rgba(7,9,7,0.97)] px-4 shadow-[0_8px_24px_rgba(0,0,0,0.32)] backdrop-blur-xl">
+    <div className="mx-auto flex h-9 max-w-[1900px] items-center justify-between gap-3 rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] px-4 shadow-[0_8px_24px_rgba(0,0,0,0.32)] backdrop-blur-xl">
       {/* Left: compact status line — single source of truth */}
       <div className="flex min-w-0 items-center gap-2 font-mono text-[11px]">
         <Dot tone={executionStatusTone} />

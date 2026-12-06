@@ -1,3 +1,4 @@
+import { MotionConfig } from "framer-motion";
 import {
   Bell,
   LayoutDashboard,
@@ -18,6 +19,7 @@ import { Card } from "../../components/ui/card";
 import { Input } from "../../components/ui/input";
 import { ScrollArea } from "../../components/ui/scroll-area";
 import { useAuth } from "../../hooks/useAuth";
+import { ThemeSwitcher } from "../../components/ThemeSwitcher";
 
 const navItems = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, end: true },
@@ -45,7 +47,7 @@ const toneVariant = (tone: AdminNotification["tone"]) => {
   }
 };
 
-export const AdminLayout = () => {
+const AdminLayoutContent = () => {
   const location = useLocation();
   const { user, logout } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
@@ -61,8 +63,8 @@ export const AdminLayout = () => {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(0,255,65,0.12),transparent_18%),linear-gradient(180deg,#040604_0%,#050505_100%)] text-[var(--cs-text)]">
-      <div className="sticky top-0 z-40 border-b border-[rgba(114,255,112,0.08)] bg-[rgba(4,6,4,0.88)] backdrop-blur-xl lg:hidden">
+    <div className="min-h-screen bg-[var(--cs-bg)] text-[var(--cs-text)]">
+      <div className="sticky top-0 z-40 border-b border-[var(--cs-border-strong)] bg-[var(--cs-surface)] backdrop-blur-xl lg:hidden">
         <div className="mx-auto max-w-[1800px] px-4 py-3 sm:px-6">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
@@ -76,7 +78,7 @@ export const AdminLayout = () => {
             <button
               type="button"
               onClick={() => setShowMobileMenu((current) => !current)}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--cs-border)] bg-[rgba(8,10,8,0.92)] text-[var(--cs-text-muted)] transition hover:text-[var(--cs-text)]"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-surface)] text-[var(--cs-text-muted)] transition hover:text-[var(--cs-text)]"
             >
               <PanelLeftClose className="h-4 w-4" />
             </button>
@@ -91,8 +93,8 @@ export const AdminLayout = () => {
                 className={({ isActive }) =>
                   `inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-xs uppercase tracking-[0.16em] transition ${
                     isActive
-                      ? "border-[rgba(114,255,112,0.18)] bg-[rgba(114,255,112,0.1)] text-[var(--cs-primary-bright)]"
-                      : "border-[var(--cs-border)] bg-[rgba(8,10,8,0.9)] text-[var(--cs-text-muted)]"
+                      ? "border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)]"
+                      : "border-[var(--cs-border)] bg-[var(--cs-surface)] text-[var(--cs-text-muted)]"
                   }`
                 }
               >
@@ -103,7 +105,7 @@ export const AdminLayout = () => {
           </div>
 
           {showMobileMenu ? (
-            <div className="mt-3 rounded-[1.5rem] border border-[var(--cs-border)] bg-[rgba(8,10,8,0.94)] p-4">
+            <div className="mt-3 rounded-[1.5rem] border border-[var(--cs-border)] bg-[var(--cs-surface)] p-4">
               <div className="text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">
                 Session
               </div>
@@ -138,7 +140,7 @@ export const AdminLayout = () => {
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-2xl px-4 py-3 text-sm transition ${
                       isActive
-                        ? "border border-[rgba(114,255,112,0.16)] bg-[rgba(114,255,112,0.09)] text-[var(--cs-primary-bright)] shadow-[0_0_28px_rgba(0,255,65,0.08)]"
+                        ? "border border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)] shadow-[0_0_28px_rgba(0,255,65,0.08)]"
                         : "text-[var(--cs-text-muted)] hover:bg-white/5 hover:text-[var(--cs-text)]"
                     }`
                   }
@@ -149,7 +151,7 @@ export const AdminLayout = () => {
               ))}
             </nav>
 
-            <div className="min-w-0 rounded-2xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] p-4">
+            <div className="min-w-0 rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4">
               <div className="text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">Session</div>
               <p className="mt-3 break-all text-sm leading-6 text-[var(--cs-text)]">{user?.email}</p>
               <Button variant="secondary" className="mt-4 w-full" onClick={() => void logout()}>
@@ -171,13 +173,14 @@ export const AdminLayout = () => {
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <ThemeSwitcher />
               <Input
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="Global search users, errors, feedback, language..."
                 className="w-full sm:w-[360px] xl:w-[390px]"
               />
-              <div className="inline-flex items-center gap-2 rounded-2xl border border-[var(--cs-border)] bg-[rgba(8,10,8,0.9)] px-4 py-2.5 text-sm text-[var(--cs-text-muted)]">
+              <div className="inline-flex items-center gap-2 rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-surface)] px-4 py-2.5 text-sm text-[var(--cs-text-muted)]">
                 <Bell className="h-4 w-4 text-[var(--cs-primary)]" />
                 {notifications.length} alerts
               </div>
@@ -205,7 +208,7 @@ export const AdminLayout = () => {
                       notifications.map((notification) => (
                         <div
                           key={notification.id}
-                          className="rounded-2xl border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] p-4"
+                          className="rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4"
                         >
                           <div className="flex items-center justify-between gap-3">
                             <div className="text-sm font-medium text-[var(--cs-text)]">
@@ -234,3 +237,5 @@ export const AdminLayout = () => {
     </div>
   );
 };
+
+export const AdminLayout = () => <MotionConfig reducedMotion="user"><AdminLayoutContent /></MotionConfig>;

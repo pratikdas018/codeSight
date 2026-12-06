@@ -67,7 +67,7 @@ export const FeedbackPage = () => {
           </div>
         ) : (
           filtered.map((row) => (
-            <div key={row.id} className="rounded-[1.5rem] border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] p-5">
+            <div key={row.id} className="rounded-[1.5rem] border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-5">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap gap-2">

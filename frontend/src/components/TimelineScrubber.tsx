@@ -203,10 +203,10 @@ export const TimelineScrubber = ({
         )}
       >
         <div className="pointer-events-none relative h-6">
-          <div className="absolute inset-x-2 top-1/2 h-[2px] -translate-y-1/2 rounded-full bg-[rgba(255,255,255,0.1)]" />
+          <div className="absolute inset-x-2 top-1/2 h-[2px] -translate-y-1/2 rounded-full bg-[var(--cs-elevated)]" />
           <div className="absolute inset-x-2 top-1/2 h-[2px] -translate-y-1/2">
             <motion.div
-              className="h-full rounded-full bg-[linear-gradient(90deg,rgba(0,255,65,0.38),rgba(114,255,112,0.88))]"
+              className="h-full rounded-full bg-[var(--cs-primary)]"
               initial={false}
               animate={{ width: `${progress * 100}%` }}
               transition={{ duration: isPlaying ? 0.2 : 0.14, ease: "easeOut" }}
@@ -215,7 +215,7 @@ export const TimelineScrubber = ({
             {sampleDots.map((dot, index) => (
               <div
                 key={`${dot}-${index}`}
-                className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,255,255,0.22)] bg-[rgba(8,10,8,0.92)]"
+                className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[var(--cs-border)] bg-[var(--cs-surface)]"
                 style={{ left: `${dot * 100}%` }}
               />
             ))}
@@ -230,7 +230,7 @@ export const TimelineScrubber = ({
             ))}
 
             <motion.div
-              className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(114,255,112,0.24)] bg-[var(--cs-primary-bright)] shadow-[0_0_18px_rgba(114,255,112,0.25)]"
+              className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[var(--cs-border-strong)] bg-[var(--cs-primary-bright)] shadow-[0_0_18px_rgba(114,255,112,0.25)]"
               initial={false}
               animate={{ left: `${progress * 100}%` }}
               transition={{ duration: isPlaying ? 0.2 : 0.14, ease: "easeOut" }}

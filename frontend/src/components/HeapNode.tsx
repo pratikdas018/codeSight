@@ -13,13 +13,13 @@ const diffTone = {
   allocated: "border-emerald-400/30 bg-emerald-400/10",
   freed: "border-rose-400/30 bg-rose-400/10",
   updated: "border-amber-300/30 bg-amber-300/10",
-  unchanged: "border-[var(--cs-border)] bg-[rgba(12,15,12,0.92)]",
+  unchanged: "border-[var(--cs-border)] bg-[var(--cs-surface)]",
 } as const;
 
 const pointerTone = {
   valid: "text-[var(--cs-primary-bright)]",
-  null: "text-[#7c8c77]",
-  dangling: "text-[#f87171]",
+  null: "text-[var(--cs-text-subtle)]",
+  dangling: "text-[var(--cs-error)]",
 } as const;
 
 export const HeapNode = ({
@@ -78,7 +78,7 @@ export const HeapNode = ({
                 <div
                   key={cell.id}
                   ref={registerNode?.(cell.anchorId)}
-                  className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[rgba(255,255,255,0.04)] bg-[rgba(8,10,8,0.94)] px-3 py-2"
+                  className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] px-3 py-2"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-mono text-xs text-[var(--cs-text)]">

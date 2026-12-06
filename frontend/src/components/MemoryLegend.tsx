@@ -28,18 +28,18 @@ const legendItems = [
   },
   {
     label: "Null pointer",
-    color: "bg-[#7c8c77]",
+    color: "bg-[var(--cs-text-subtle)]",
     helper: "Reference has no target",
   },
   {
     label: "Dangling pointer",
-    color: "bg-[#f87171]",
+    color: "bg-[var(--cs-error)]",
     helper: "Reference points to missing memory",
   },
 ] as const;
 
 export const MemoryLegend = ({ diff }: MemoryLegendProps) => (
-  <div className="rounded-[1.4rem] border border-[var(--cs-border)] bg-[rgba(10,12,10,0.82)] p-3">
+  <div className="rounded-[1.4rem] border border-[var(--cs-border)] bg-[var(--cs-surface)] p-3">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <div className="text-[11px] uppercase tracking-[0.22em] text-[var(--cs-text-subtle)]">
@@ -58,7 +58,7 @@ export const MemoryLegend = ({ diff }: MemoryLegendProps) => (
         ].map((label) => (
           <span
             key={label}
-            className="rounded-full border border-[var(--cs-border)] bg-[rgba(255,255,255,0.02)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--cs-text-muted)]"
+            className="rounded-full border border-[var(--cs-border)] bg-[var(--cs-elevated)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--cs-text-muted)]"
           >
             {label}
           </span>
@@ -70,7 +70,7 @@ export const MemoryLegend = ({ diff }: MemoryLegendProps) => (
       {legendItems.map((item) => (
         <div
           key={item.label}
-          className="rounded-xl border border-[rgba(255,255,255,0.04)] bg-[rgba(7,9,7,0.92)] px-3 py-2.5"
+          className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] px-3 py-2.5"
         >
           <div className="flex items-center gap-2">
             <span className={clsx("h-2.5 w-2.5 rounded-full", item.color)} />

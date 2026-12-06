@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import clsx from "clsx";
 import type { Notice } from "../utils/types";
 
@@ -32,7 +32,7 @@ export const ToastViewport = ({
   }, [notice?.tone, notice?.message]);
 
   return (
-    <AnimatePresence>
+    <MotionConfig reducedMotion="user"><AnimatePresence>
       {notice ? (
         <motion.div
           key={`${notice.tone}-${notice.message}`}
@@ -46,8 +46,8 @@ export const ToastViewport = ({
             className={clsx(
               "rounded-[24px] border px-4 py-3 shadow-[0_22px_48px_rgba(0,0,0,0.4)] backdrop-blur-2xl",
               notice.tone === "success"
-                ? "border-[#203924] bg-[linear-gradient(180deg,rgba(9,18,10,0.96),rgba(6,10,6,0.98))] text-[#dfffe5]"
-                : "border-rose-400/25 bg-[linear-gradient(180deg,rgba(45,12,20,0.96),rgba(26,9,14,0.96))] text-rose-100",
+                ? "border-[var(--cs-border)] bg-[var(--cs-surface)] text-[var(--cs-text)]"
+                : "border-rose-400/25 bg-[var(--cs-surface)] text-[var(--cs-error)]",
             )}
           >
             <div className="flex items-start gap-3">
@@ -55,8 +55,8 @@ export const ToastViewport = ({
                 className={clsx(
                   "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border",
                   notice.tone === "success"
-                    ? "border-[#203924] bg-[#0d140d] text-[#72ff70]"
-                    : "border-rose-300/20 bg-rose-300/10 text-rose-100",
+                    ? "border-[var(--cs-border)] bg-[var(--cs-elevated)] text-[var(--cs-primary-bright)]"
+                    : "border-rose-300/20 bg-rose-300/10 text-[var(--cs-error)]",
                 )}
               >
                 <span className="material-symbols-outlined text-[18px]">
@@ -67,7 +67,7 @@ export const ToastViewport = ({
               <button
                 type="button"
                 onClick={onDismiss}
-                className="rounded-2xl px-2 py-1 text-xs uppercase tracking-[0.12em] text-[var(--cs-text-subtle)] transition hover:bg-[rgba(255,255,255,0.06)] hover:text-[var(--cs-text)]"
+                className="rounded-2xl px-2 py-1 text-xs uppercase tracking-[0.12em] text-[var(--cs-text-subtle)] transition hover:bg-[var(--cs-elevated)] hover:text-[var(--cs-text)]"
               >
                 Close
               </button>
@@ -75,6 +75,6 @@ export const ToastViewport = ({
           </div>
         </motion.div>
       ) : null}
-    </AnimatePresence>
+    </AnimatePresence></MotionConfig>
   );
 };

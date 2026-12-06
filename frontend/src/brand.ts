@@ -6,14 +6,14 @@ export const BRAND = {
   descriptor: "Interactive Code Learning Platform",
   shortDescriptor: "Learn, visualize, and build better software.",
   colors: {
-    background: "#0B0F14",
-    surface: "#141A22",
-    elevated: "#1B2430",
-    primary: "#27D3C2",
-    secondary: "#42B8E8",
-    accent: "#9278F5",
-    text: "#F3F6FA",
-    textMuted: "#A2ADBC",
+    background: "#090B14",
+    surface: "#111522",
+    elevated: "#171B2B",
+    primary: "#6366F1",
+    secondary: "#38BDF8",
+    accent: "#A78BFA",
+    text: "#F1F5F9",
+    textMuted: "#94A3B8",
   },
 } as const;
 

@@ -13,17 +13,17 @@ interface StatusIndicatorProps {
 }
 
 const toneClasses: Record<StatusTone, string> = {
-  neutral: "border-[#1f1f1f] bg-[#0a0a0a] text-[#b9ccb2]",
-  info: "border-[#203924] bg-[#0d140d] text-[#dfffe5]",
-  success: "border-[#203924] bg-[#0d140d] text-[#72ff70]",
+  neutral: "border-[var(--cs-border)] bg-[var(--cs-bg)] text-[var(--cs-text-muted)]",
+  info: "border-[var(--cs-border)] bg-[var(--cs-elevated)] text-[var(--cs-text)]",
+  success: "border-[var(--cs-border)] bg-[var(--cs-elevated)] text-[var(--cs-primary-bright)]",
   warning: "border-amber-300/18 bg-amber-300/10 text-amber-100",
-  error: "border-rose-300/18 bg-rose-300/10 text-rose-100",
+  error: "border-rose-300/18 bg-rose-300/10 text-[var(--cs-error)]",
 };
 
 const dotToneClasses: Record<StatusTone, string> = {
   neutral: "bg-[#84967e]",
-  info: "bg-[#dfffe5]",
-  success: "bg-[#00ff41]",
+  info: "bg-[var(--cs-text)]",
+  success: "bg-[var(--cs-primary)]",
   warning: "bg-amber-300",
   error: "bg-rose-300",
 };
@@ -45,10 +45,10 @@ export const StatusIndicator = ({
       toneClasses[tone],
     )}
   >
-    <span className="material-symbols-outlined text-[14px] text-[#6f8a71]">
+    <span className="material-symbols-outlined text-[14px] text-[var(--cs-text-subtle)]">
       {icon}
     </span>
-    <span className="hidden text-[10px] uppercase tracking-[0.18em] text-[#6f8a71] sm:inline">
+    <span className="hidden text-[10px] uppercase tracking-[0.18em] text-[var(--cs-text-subtle)] sm:inline">
       {label}
     </span>
     <div className="flex min-w-0 items-center gap-2">

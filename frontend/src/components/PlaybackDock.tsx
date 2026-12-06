@@ -47,7 +47,7 @@ export const PlaybackDock = ({
   const hasTrace = steps.length > 0;
 
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-[var(--cs-border)] bg-[rgba(8,10,8,0.96)] px-3 py-2">
+    <div className="flex items-center gap-3 rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] px-3 py-2">
       {/* Transport controls */}
       <div className="flex shrink-0 items-center gap-1.5">
         <button
@@ -78,7 +78,7 @@ export const PlaybackDock = ({
           className={clsx(
             "flex h-8 w-8 items-center justify-center rounded-lg border transition disabled:cursor-not-allowed disabled:opacity-30",
             hasTrace
-              ? "border-[rgba(114,255,112,0.2)] bg-[rgba(114,255,112,0.1)] text-[var(--cs-primary-bright)] hover:border-[rgba(114,255,112,0.35)]"
+              ? "border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)] hover:border-[var(--cs-border-strong)]"
               : "border-[var(--cs-border)] text-[var(--cs-text-muted)]",
           )}
           aria-label={isPlaying ? "Pause" : "Play"}
