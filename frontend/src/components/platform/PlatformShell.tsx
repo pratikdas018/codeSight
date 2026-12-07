@@ -2,7 +2,6 @@ import { ChevronRight } from "lucide-react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { CodeSightLogo } from "../CodeSightLogo";
 import { platformNavigationById, type PlatformModuleId } from "../../platform/navigation";
-import { PlatformSidebar } from "./PlatformSidebar";
 import { ThemeSwitcher } from "../ThemeSwitcher";
 
 export const PlatformShell = () => {
@@ -14,9 +13,8 @@ export const PlatformShell = () => {
 
   return (
     <div className="min-h-screen bg-[var(--cs-background)] text-[var(--cs-text)] lg:flex">
-      <PlatformSidebar />
-      <div className="cs-page-content min-w-0 flex-1 lg:ml-16">
-        <header className="border-b border-[var(--cs-border)] bg-[var(--cs-background)]/80 px-5 pb-5 pt-20 backdrop-blur-xl sm:px-8 lg:px-10 lg:pt-7">
+      <div className="cs-page-content min-w-0 flex-1">
+        <header className="border-b border-[var(--cs-border)] bg-[var(--cs-background)]/80 px-5 pb-5 pt-7 backdrop-blur-xl sm:px-8 lg:px-10">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
             <div className="lg:hidden"><CodeSightLogo compact iconOnly /></div>
             <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-[var(--cs-text-subtle)]">

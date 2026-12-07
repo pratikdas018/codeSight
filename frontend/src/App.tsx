@@ -11,6 +11,7 @@ import { createRendererLogger, logStructuredEntry } from "./utils/logger";
 import type { Notice } from "./utils/types";
 import { Seo } from "./seo";
 import { safeReturnPath } from "./config/playgroundLinks";
+import { PlatformSidebar } from "./components/platform/PlatformSidebar";
 
 const AuthScreen = lazy(() => import("./components/AuthScreen").then((module) => ({ default: module.AuthScreen })));
 const AuthConfirmScreen = lazy(() => import("./components/AuthConfirmScreen").then((module) => ({ default: module.AuthConfirmScreen })));
@@ -187,6 +188,7 @@ const App = () => {
   }, [user?.id]);
 
   const isPublicAlgorithmRoute = location.pathname === "/algorithms";
+  const showPlatformSidebar = (location.pathname !== "/" && location.pathname !== "/auth/confirm") || Boolean(isElectron && user && !isAuthEntry && location.pathname === "/");
 
   if (!hasSupabaseConfig && !isPublicAlgorithmRoute && location.pathname !== "/" && location.pathname !== "/auth/confirm") {
     return (
@@ -213,6 +215,9 @@ const App = () => {
   return (
     <>
       {seo}
+      <div className={showPlatformSidebar ? "smart-platform-layout" : undefined}>
+      {showPlatformSidebar && <PlatformSidebar isAdmin={Boolean(user && adminAccess.isAdmin)} />}
+      <div className={showPlatformSidebar ? "smart-platform-content" : undefined}>
       <Routes>
         <Route
           path="/"
@@ -414,6 +419,7 @@ const App = () => {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </div></div>
       {notice && <Suspense fallback={null}><ToastViewport notice={notice} onDismiss={() => setNotice(null)} /></Suspense>}
     </>
   );

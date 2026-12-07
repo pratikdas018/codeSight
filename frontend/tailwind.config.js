@@ -3,6 +3,10 @@ module.exports = {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      fontSize: {
+        xs: ["0.8125rem", { lineHeight: "1.4" }],
+        sm: ["0.9375rem", { lineHeight: "1.5" }],
+      },
       fontFamily: {
         sans: ["Inter", "Geist", "SF Pro Display", "Segoe UI", "sans-serif"],
         display: ["Geist", "Inter", "SF Pro Display", "Segoe UI", "sans-serif"],

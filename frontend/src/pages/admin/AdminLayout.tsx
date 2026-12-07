@@ -68,7 +68,7 @@ const AdminLayoutContent = () => {
         <div className="mx-auto max-w-[1800px] px-4 py-3 sm:px-6">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-[11px] uppercase tracking-[0.22em] text-[var(--cs-text-subtle)]">
+              <div className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--cs-text-subtle)]">
                 AlgoLoom Admin
               </div>
               <div className="truncate text-lg font-semibold tracking-[-0.04em] text-[var(--cs-text)]">
@@ -119,47 +119,7 @@ const AdminLayoutContent = () => {
       </div>
 
       <div className="mx-auto flex min-h-screen max-w-[1800px] gap-4 px-3 py-3 sm:gap-6 sm:px-6 sm:py-4 3xl:px-10">
-        <aside className="hidden w-[290px] shrink-0 lg:block">
-          <Card className="sticky top-4 flex h-[calc(100vh-2rem)] flex-col p-4">
-            <div className="px-2 pt-2">
-              <div className="text-xs uppercase tracking-[0.22em] text-[var(--cs-text-subtle)]">
-              AlgoLoom Admin
-              </div>
-              <h1 className="mt-3 text-2xl font-semibold tracking-[-0.05em]">Signal center</h1>
-              <p className="mt-2 text-sm leading-6 text-[var(--cs-text-muted)]">
-                Monitor product usage, failures, and learning engagement in one live desktop console.
-              </p>
-            </div>
 
-            <nav className="mt-6 flex flex-1 flex-col gap-2">
-              {navItems.map((item) => (
-                <NavLink
-                  key={item.href}
-                  to={item.href}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-2xl px-4 py-3 text-sm transition ${
-                      isActive
-                        ? "border border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)] shadow-[0_0_28px_rgba(0,255,65,0.08)]"
-                        : "text-[var(--cs-text-muted)] hover:bg-white/5 hover:text-[var(--cs-text)]"
-                    }`
-                  }
-                >
-                  <item.icon className="h-4 w-4" />
-                  {item.label}
-                </NavLink>
-              ))}
-            </nav>
-
-            <div className="min-w-0 rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4">
-              <div className="text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">Session</div>
-              <p className="mt-3 break-all text-sm leading-6 text-[var(--cs-text)]">{user?.email}</p>
-              <Button variant="secondary" className="mt-4 w-full" onClick={() => void logout()}>
-                Log out
-              </Button>
-            </div>
-          </Card>
-        </aside>
 
         <main className="min-w-0 flex-1">
           <div className="mb-5 flex flex-col gap-4 lg:mb-6 xl:flex-row xl:items-end xl:justify-between">
