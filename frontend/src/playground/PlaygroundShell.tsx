@@ -9,7 +9,6 @@ import {
   type RefObject,
 } from "react";
 import type * as Monaco from "monaco-editor";
-import { Link } from "react-router-dom";
 import {
   BookOpen,
   Braces,
@@ -22,7 +21,6 @@ import {
   PanelLeft,
   PanelRight,
   Settings2,
-  Shapes,
   Sparkles,
   Terminal,
   Workflow,
@@ -269,6 +267,11 @@ export function PlaygroundShell(p: Props) {
   const confirmLeave = () =>
     !p.dirty || window.confirm("You have unsaved changes. Leave this program?");
   useEffect(() => {
+    const guard = (event: Event) => { if (p.dirty && !window.confirm("You have unsaved changes. Leave this program?")) event.preventDefault(); };
+    window.addEventListener('algoloom:before-platform-navigation', guard);
+    return () => window.removeEventListener('algoloom:before-platform-navigation', guard);
+  }, [p.dirty]);
+  useEffect(() => {
     const key = (event: KeyboardEvent) => {
       const inEditor = (event.target as HTMLElement | null)?.closest(
         ".monaco-editor",
@@ -413,26 +416,6 @@ export function PlaygroundShell(p: Props) {
             <Workflow size={19} />
           </button>
           <div className="studio-activity-divider" />
-          <Link
-            to="/algorithms"
-            onClick={(event) => {
-              if (!confirmLeave()) event.preventDefault();
-            }}
-            title="Algorithms"
-            aria-label="Algorithms"
-          >
-            <Shapes size={19} />
-          </Link>
-          <Link
-            to="/data-structures"
-            onClick={(event) => {
-              if (!confirmLeave()) event.preventDefault();
-            }}
-            title="Data structures"
-            aria-label="Data structures"
-          >
-            <Braces size={19} />
-          </Link>
           <div className="studio-activity-spacer" />
           <button
             title="Command palette (Ctrl+Shift+P)"

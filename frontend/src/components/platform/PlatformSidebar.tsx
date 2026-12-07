@@ -1,68 +1,46 @@
-import { Menu, X } from "lucide-react";
-import { NavLink } from "react-router-dom";
-import { useEffect, useState } from "react";
-import { CodeSightLogo } from "../CodeSightLogo";
-import { platformNavigation } from "../../platform/navigation";
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import * as Dialog from '@radix-ui/react-dialog';
+import { Menu, PanelLeftClose, PanelLeftOpen, Pin, PinOff, Shield, X, LayoutDashboard, LineChart, Users, TerminalSquare, MessageSquareQuote } from 'lucide-react';
+import { CodeSightLogo } from '../CodeSightLogo';
+import { platformNavigation } from '../../platform/navigation';
+import './platform-sidebar.css';
 
-export const PlatformSidebar = () => {
-  const [open, setOpen] = useState(false);
-  const groups = Array.from(new Set(platformNavigation.map((item) => item.group)));
+const STORAGE_KEY = 'algoloom:platform-sidebar:pinned:v1';
+function readPinned() { try { return localStorage.getItem(STORAGE_KEY) === 'true'; } catch { return false; } }
+function canLeave(event: MouseEvent<HTMLAnchorElement>, current: string, destination: string) {
+  if (current === destination || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return true;
+  return window.dispatchEvent(new Event('algoloom:before-platform-navigation', {cancelable:true}));
+}
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open]);
-
-  return (
-    <>
-      <button
-        type="button"
-        aria-label={open ? "Close platform navigation" : "Open platform navigation"}
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-        className="fixed left-4 top-[max(1rem,env(safe-area-inset-top))] z-50 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] text-[var(--cs-text)] shadow-lg lg:hidden"
-      >
-        {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-      </button>
-      {open ? <button aria-label="Close navigation overlay" onClick={() => setOpen(false)} className="fixed inset-0 z-30 bg-black/60 lg:hidden" /> : null}
-      <aside className={`group/sidebar fixed inset-y-0 left-0 z-50 flex w-72 flex-col overflow-hidden border-r border-white/10 bg-slate-900/75 px-4 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-md transition-[width,transform] duration-300 ease-in-out lg:w-16 lg:px-3 lg:py-5 lg:translate-x-0 lg:hover:w-64 ${open ? "translate-x-0" : "-translate-x-full"}`}>
-        <div className="shrink-0 px-0 pb-7 pt-1"><CodeSightLogo compact labelClassName="lg:opacity-0 lg:group-hover/sidebar:opacity-100 lg:transition-opacity lg:duration-200" /></div>
-        <nav aria-label="AlgoLoom platform" className="platform-sidebar-scroll flex-1 space-y-6 overflow-y-auto">
-          {groups.map((group) => (
-            <div key={group}>
-              <div className="mb-2 overflow-hidden whitespace-nowrap px-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--cs-text-subtle)] lg:opacity-0 lg:transition-opacity lg:duration-200 lg:group-hover/sidebar:opacity-100">{group}</div>
-              <div className="space-y-1">
-                {platformNavigation.filter((item) => item.group === group).map((item) => (
-                  <NavLink
-                    key={item.id}
-                    to={item.href}
-                    end={item.id === "home" || item.id === "playground"}
-                    onClick={() => setOpen(false)}
-                    className={({ isActive }) => `group flex items-center gap-3 overflow-hidden whitespace-nowrap rounded-xl px-3 py-3 text-sm transition ${isActive ? "bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)]" : "text-[var(--cs-text-muted)] hover:bg-[var(--cs-surface)] hover:text-[var(--cs-text)]"}`}
-                  >
-                    <item.icon className="h-4 w-4 shrink-0" />
-                    <span className="min-w-0 overflow-hidden whitespace-nowrap lg:opacity-0 lg:transition-opacity lg:duration-200 lg:group-hover/sidebar:opacity-100"><span className="block font-medium">{item.label}</span><span className="block truncate text-[11px] text-[var(--cs-text-subtle)]">{item.description}</span></span>
-                  </NavLink>
-                ))}
-              </div>
-            </div>
-          ))}
-        </nav>
-        <div className="mt-5 overflow-hidden whitespace-nowrap rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] p-3 text-xs text-[var(--cs-text-muted)] lg:opacity-0 lg:transition-opacity lg:duration-200 lg:group-hover/sidebar:opacity-100">
-          <div className="font-medium text-[var(--cs-text)]">Keep exploring</div>
-          <p className="mt-1 leading-5">Your existing workspaces and execution history remain available in Playground.</p>
-        </div>
+export function PlatformSidebar({isAdmin=false}:{isAdmin?:boolean}) {
+  const [pinned,setPinned]=useState(readPinned),[hovered,setHovered]=useState(false),[manual,setManual]=useState(false),[drawer,setDrawer]=useState(false);
+  const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined), location=useLocation();
+  const expanded=pinned||hovered||manual;
+  useEffect(()=>{try{localStorage.setItem(STORAGE_KEY,String(pinned));}catch{/* Storage may be unavailable. */}},[pinned]);
+  useEffect(()=>{setDrawer(false);setHovered(false);setManual(false);clearTimeout(timer.current);},[location.pathname]);
+  useEffect(()=>()=>clearTimeout(timer.current),[]);
+  function enter(){clearTimeout(timer.current);timer.current=setTimeout(()=>setHovered(true),150);}
+  function leave(){clearTimeout(timer.current);timer.current=setTimeout(()=>setHovered(false),180);}
+  const adminItems = location.pathname.startsWith('/admin') ? [
+    {id:'admin',href:'/admin',label:'Overview',description:'Admin overview',icon:LayoutDashboard,group:'Administration' as const},
+    {id:'analytics',href:'/admin/analytics',label:'Analytics',description:'Analytics',icon:LineChart,group:'Administration' as const},
+    {id:'users',href:'/admin/users',label:'Users',description:'Users',icon:Users,group:'Administration' as const},
+    {id:'executions',href:'/admin/executions',label:'Executions',description:'Executions',icon:TerminalSquare,group:'Administration' as const},
+    {id:'errors',href:'/admin/errors',label:'Errors',description:'Errors',icon:Shield,group:'Administration' as const},
+    {id:'feedback',href:'/admin/feedback',label:'Feedback',description:'Feedback',icon:MessageSquareQuote,group:'Administration' as const},
+  ] : [{id:'admin',href:'/admin',label:'Admin',description:'Administration',icon:Shield,group:'Administration' as const}];
+  const items=[...platformNavigation,...(isAdmin?adminItems:[])];
+  const groups=Array.from(new Set(items.map(item=>item.group)));
+  const navigation=(mobile:boolean)=><nav className="smart-sidebar-nav" aria-label={mobile?'Mobile platform navigation':'Platform navigation'}>{groups.map(group=><div key={group} className="smart-sidebar-group"><div className="smart-sidebar-group-title">{group}</div>{items.filter(item=>item.group===group).map(item=><NavLink key={item.id} to={item.href} end={item.href==='/home'||item.href==='/playground'||item.href==='/admin'} title={!mobile&&!expanded?item.label:undefined} aria-label={item.label} onClick={e=>{if(!canLeave(e,location.pathname,item.href)){e.preventDefault();return;}setDrawer(false);}} className={({isActive})=>`smart-sidebar-link ${isActive?'is-active':''}`}><span className="smart-sidebar-icon"><item.icon size={19}/></span><span className="smart-sidebar-label">{item.label}</span></NavLink>)}</div>)}</nav>;
+  return <>
+    <div className={`smart-sidebar-slot ${pinned?'is-pinned':''}`}>
+      <aside className={`smart-sidebar ${expanded?'is-expanded':''}`} onKeyDown={e=>{if(e.key==="Escape"&&!pinned){setHovered(false);setManual(false);(e.target as HTMLElement).blur();}}} onPointerEnter={e=>{if(e.pointerType==='mouse')enter();}} onPointerLeave={e=>{if(e.pointerType==='mouse')leave();}} onFocusCapture={e=>{if ((e.target as HTMLElement).matches(":focus-visible")) setHovered(true);}} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))leave();}}>
+        <div className="smart-sidebar-brand"><span className="smart-sidebar-brand-icon"><CodeSightLogo compact iconOnly/></span><span className="smart-sidebar-brand-name">AlgoLoom<small>Developer workspace</small></span></div>
+        <div className="smart-sidebar-actions"><button type="button" onClick={()=>{setManual(!expanded);setHovered(false);if(pinned)setPinned(false);}} aria-label={expanded?'Collapse platform sidebar':'Expand platform sidebar'} aria-expanded={expanded} title={expanded?'Collapse':'Expand'}>{expanded?<PanelLeftClose size={18}/>:<PanelLeftOpen size={18}/>}</button>{expanded&&<button type="button" onClick={()=>{setPinned(!pinned);setManual(false);}} aria-label={pinned?'Unpin platform sidebar':'Pin platform sidebar'} aria-pressed={pinned} title={pinned?'Unpin':'Pin open'}>{pinned?<PinOff size={17}/>:<Pin size={17}/>}</button>}</div>
+        {navigation(false)}
       </aside>
-    </>
-  );
-};
-
+    </div>
+    <Dialog.Root open={drawer} onOpenChange={setDrawer}><Dialog.Trigger asChild><button className="smart-sidebar-mobile-trigger" aria-label="Open platform navigation"><Menu size={19}/></button></Dialog.Trigger><Dialog.Portal><Dialog.Overlay className="smart-sidebar-overlay"/><Dialog.Content className="smart-sidebar-drawer"><Dialog.Title className="smart-sidebar-dialog-title">Platform navigation</Dialog.Title><Dialog.Description className="smart-sidebar-dialog-description">Choose a destination in AlgoLoom.</Dialog.Description><div className="smart-sidebar-drawer-header"><CodeSightLogo compact/><Dialog.Close aria-label="Close platform navigation"><X size={20}/></Dialog.Close></div>{navigation(true)}</Dialog.Content></Dialog.Portal></Dialog.Root>
+  </>;
+}

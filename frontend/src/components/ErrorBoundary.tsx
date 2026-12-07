@@ -27,7 +27,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
     return (
       <main className="flex min-h-screen items-center justify-center bg-[var(--cs-bg)] px-6 py-10 text-slate-100">
-        <section className="w-full max-w-xl rounded-3xl border border-[#262626] bg-[#101010] p-8 shadow-2xl">
+        <section className="w-full max-w-xl rounded-3xl border border-[var(--cs-border)] bg-[var(--cs-surface)] p-8 shadow-2xl">
           <CodeSightLogo compact />
           <div className="mt-8 text-xs uppercase tracking-[0.24em] text-[var(--cs-text-subtle)]">
             Workspace recovery

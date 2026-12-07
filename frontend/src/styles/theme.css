@@ -1,4 +1,13 @@
 :root {
+  --type-micro: 11px;
+  --type-meta: 12px;
+  --type-caption: 13px;
+  --type-small: 14px;
+  --type-body-compact: 15px;
+  --type-body: 16px;
+  --type-panel-title: 18px;
+  --type-section-title: clamp(22px, 2vw, 28px);
+  --type-page-title: clamp(28px, 3vw, 36px);
   color-scheme: dark;
   --cs-bg: #090b14;
   --cs-background: var(--cs-bg);
@@ -13,7 +22,7 @@
   --cs-border-strong: #555b91;
   --cs-text: #f1f5f9;
   --cs-text-muted: #a2aec1;
-  --cs-text-subtle: #8996ad;
+  --cs-text-subtle: #a2aec1;
   --cs-primary: #5b5ee6;
   --cs-primary-hover: #4f46e5;
   --cs-primary-bright: #b4b5ff;

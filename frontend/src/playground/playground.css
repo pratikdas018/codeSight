@@ -7,7 +7,7 @@
   --studio-border: #252d42;
   --studio-text: #f1f5f9;
   --studio-muted: #a2afc5;
-  --studio-subtle: #8997b0;
+  --studio-subtle: #a2afc5;
   --studio-accent: #b8a4ff;
   --studio-soft: #a78bfa12;
   --studio-primary: #6366f1;
@@ -19,7 +19,7 @@
   color: var(--studio-text);
   background: var(--studio-canvas);
   font-family: Geist, system-ui, sans-serif;
-  font-size: 13px;
+  font-size: var(--type-body-compact);
 }
 [data-algoloom-theme="light"] .flow-studio {
   --studio-canvas: #f1f5fb;
@@ -108,14 +108,14 @@
   line-height: 1.35;
 }
 .flow-studio h3 {
-  font-size: 13px;
+  font-size: var(--type-body-compact);
   font-weight: 550;
 }
 .flow-studio h3 small {
   display: block;
   margin-top: 7px;
   color: var(--studio-muted);
-  font-size: 11px;
+  font-size: var(--type-caption);
   font-weight: 400;
 }
 .flow-studio code,
@@ -124,7 +124,7 @@
   font-family: "JetBrains Mono", monospace;
 }
 .flow-studio code {
-  font-size: 11px;
+  font-size: var(--type-caption);
   overflow-wrap: anywhere;
 }
 .flow-studio svg {
@@ -145,7 +145,7 @@
 }
 .flow-studio select {
   padding: 5px 7px;
-  font-size: 12px;
+  font-size: var(--type-small);
   max-width: 135px;
 }
 .flow-studio .studio-primary {
@@ -174,6 +174,8 @@
   border-bottom: 1px solid var(--studio-border);
   z-index: 30;
 }
+.flow-studio :is(h1,h2,h3) { font-weight: 650; }
+.flow-studio :is(button,label,select) { font-weight: 500; }
 .studio-brand {
   display: flex;
   align-items: center;
@@ -197,7 +199,7 @@
   color: var(--studio-subtle);
   max-width: 200px;
   justify-content: flex-start;
-  font-size: 10px;
+  font-size: var(--type-meta);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -216,7 +218,7 @@
 }
 .flow-studio .studio-mode-switch button {
   padding: 5px 11px;
-  font-size: 12px;
+  font-size: var(--type-small);
   color: var(--studio-muted);
 }
 .flow-studio .studio-mode-switch button[aria-pressed="true"] {
@@ -267,12 +269,12 @@
   width: 100%;
   justify-content: flex-start;
   padding: 8px 9px;
-  font-size: 12px;
+  font-size: var(--type-small);
   text-align: left;
 }
 .studio-overflow kbd {
   margin-left: auto;
-  font-size: 10px;
+  font-size: var(--type-meta);
   color: var(--studio-subtle);
 }
 .studio-workspace {
@@ -351,7 +353,7 @@
   justify-content: space-between;
   padding: 0 15px;
   border-bottom: 1px solid var(--studio-border);
-  font-size: 12px;
+  font-size: var(--type-small);
   font-weight: 500;
 }
 .studio-panel-heading > span {
@@ -380,7 +382,7 @@
   align-items: center;
   gap: 7px;
   color: var(--studio-text);
-  font-size: 12px;
+  font-size: var(--type-small);
 }
 .studio-workspace-label > span {
   overflow: hidden;
@@ -397,10 +399,10 @@
   background: var(--studio-soft);
   color: var(--studio-accent);
   border-radius: 5px;
-  font-size: 12px;
+  font-size: var(--type-small);
 }
 .flow-studio .studio-single-source {
-  font-size: 10px;
+  font-size: var(--type-meta);
   color: var(--studio-subtle);
   margin: 9px 0 25px 5px;
 }
@@ -431,17 +433,17 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 12px;
+  font-size: var(--type-small);
 }
 .studio-file-row small {
   display: block;
   color: var(--studio-subtle);
-  font-size: 10px;
+  font-size: var(--type-meta);
   margin-top: 5px;
 }
 .studio-file-row code {
   display: block;
-  font-size: 10px;
+  font-size: var(--type-meta);
   margin-top: 7px;
   max-height: 36px;
   overflow: hidden;
@@ -464,7 +466,7 @@
   border-bottom: 1px solid var(--studio-border);
 }
 .studio-example > span {
-  font-size: 10px;
+  font-size: var(--type-meta);
   color: var(--studio-accent);
 }
 .studio-example h3 {
@@ -473,21 +475,21 @@
 .flow-studio .studio-example p {
   margin-top: 8px;
   color: var(--studio-muted);
-  font-size: 11px;
+  font-size: var(--type-caption);
   line-height: 1.7;
 }
 .studio-example small {
   display: block;
   color: var(--studio-subtle);
   margin: 9px 0;
-  font-size: 10px;
+  font-size: var(--type-meta);
 }
 .studio-example > div {
   display: flex;
   gap: 6px;
 }
 .studio-example button {
-  font-size: 11px;
+  font-size: var(--type-caption);
   border: 1px solid var(--studio-border);
 }
 .studio-editor-column {
@@ -517,13 +519,13 @@
   border-top: 2px solid var(--studio-accent);
   border-right: 1px solid var(--studio-border);
   background: var(--studio-editor);
-  font-size: 12px;
+  font-size: var(--type-small);
 }
 .studio-editor-tab > svg {
   color: var(--studio-accent);
 }
 .studio-file-language {
-  font-size: 10px;
+  font-size: var(--type-meta);
   color: var(--studio-subtle);
 }
 .studio-editor-tools {
@@ -555,12 +557,12 @@
   background: transparent;
   border: 0;
   padding: 3px 0;
-  font-size: 11px;
+  font-size: var(--type-caption);
   color: var(--studio-muted);
 }
 .studio-document-title > span {
   color: var(--studio-subtle);
-  font-size: 10px;
+  font-size: var(--type-meta);
   white-space: nowrap;
 }
 .flow-studio .studio-document-title input:not([type]) {
@@ -665,7 +667,7 @@
   color: var(--studio-subtle);
   min-height: 34px;
   padding: 6px 12px;
-  font-size: 11px;
+  font-size: var(--type-caption);
   font-weight: 450;
   border-radius: 0;
   border-bottom: 2px solid transparent;
@@ -687,7 +689,7 @@
   min-height: 25px;
 }
 .studio-console [role="tab"] b {
-  font-size: 9px;
+  font-size: var(--type-micro);
   background: var(--studio-elevated);
   border-radius: 3px;
   padding: 1px 4px;
@@ -709,7 +711,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 7px 15px 2px;
-  font-size: 10px;
+  font-size: var(--type-meta);
   color: var(--studio-subtle);
 }
 .flow-studio .studio-console-meta input {
@@ -717,7 +719,7 @@
   width: 30%;
   background: transparent;
   border: 0;
-  font-size: 10px;
+  font-size: var(--type-meta);
   padding: 0;
 }
 .studio-console-output {
@@ -727,10 +729,10 @@
   padding: 10px 16px;
   scrollbar-width: thin;
   color: var(--studio-muted);
-  font-size: 12px;
+  font-size: var(--type-small);
 }
 .studio-console-output pre {
-  font-size: 12px;
+  font-size: var(--type-small);
   line-height: 1.7;
   margin: 0;
   white-space: pre-wrap;
@@ -742,7 +744,7 @@
   padding-top: 10px;
 }
 .studio-console-output > p {
-  font-size: 11px;
+  font-size: var(--type-caption);
   line-height: 1.7;
 }
 .flow-studio .studio-console textarea {
@@ -759,7 +761,7 @@
   padding: 8px 16px;
 }
 .studio-input-label {
-  font-size: 10px;
+  font-size: var(--type-meta);
   color: var(--studio-muted);
   padding: 8px 16px 0;
 }
@@ -774,10 +776,10 @@
 }
 .studio-problem > b {
   color: var(--cs-error);
-  font-size: 10px;
+  font-size: var(--type-meta);
 }
 .studio-problem > span {
-  font-size: 12px;
+  font-size: var(--type-small);
 }
 .studio-problem > small {
   color: var(--studio-muted);
@@ -835,7 +837,7 @@
 .studio-eyebrow {
   display: block;
   color: var(--studio-accent);
-  font-size: 10px;
+  font-size: var(--type-meta);
   font-weight: 500;
   line-height: 1.7;
 }
@@ -846,7 +848,7 @@
   margin-top: 13px;
 }
 .flow-studio .studio-welcome > p {
-  font-size: 12px;
+  font-size: var(--type-small);
   line-height: 1.9;
   color: var(--studio-muted);
   max-width: 265px;
@@ -857,7 +859,7 @@
 }
 .flow-studio .studio-text-button {
   display: flex;
-  font-size: 11px;
+  font-size: var(--type-caption);
   padding: 7px 0;
   color: var(--studio-accent);
   text-decoration: none;
@@ -878,7 +880,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 11px;
+  font-size: var(--type-caption);
   color: var(--studio-muted);
   padding: 10px 0;
 }
@@ -903,7 +905,7 @@
 }
 .flow-studio .studio-inspector-tabs > [role="tablist"] > [role="tab"] {
   color: var(--studio-muted);
-  font-size: 11px;
+  font-size: var(--type-caption);
   min-height: 30px;
   padding: 5px 6px;
   gap: 5px;
@@ -936,7 +938,7 @@
   text-transform: capitalize;
 }
 .studio-event-card p {
-  font-size: 12px;
+  font-size: var(--type-small);
   color: var(--studio-muted);
   line-height: 1.85;
   margin-top: 11px;
@@ -970,7 +972,7 @@
   padding-block: 15px;
 }
 .studio-runtime-stats > span {
-  font-size: 10px;
+  font-size: var(--type-meta);
   color: var(--studio-muted);
   text-align: center;
 }
@@ -990,16 +992,16 @@
   margin: 20px 0 9px;
 }
 .studio-subheading > span {
-  font-size: 9px;
+  font-size: var(--type-micro);
   color: var(--studio-subtle);
 }
 .flow-studio .studio-subheading button {
-  font-size: 10px;
+  font-size: var(--type-meta);
   color: var(--studio-accent);
   padding: 2px;
 }
 .studio-subheading h3 {
-  font-size: 12px;
+  font-size: var(--type-small);
 }
 .studio-change-row {
   display: flex;
@@ -1008,7 +1010,7 @@
   gap: 10px;
   padding: 11px 1px;
   border-bottom: 1px solid var(--studio-border);
-  font-size: 11px;
+  font-size: var(--type-caption);
   min-width: 0;
 }
 .studio-change-row > span {
@@ -1049,14 +1051,14 @@
 }
 .studio-story-list > button > span:last-child {
   color: var(--studio-muted);
-  font-size: 11px;
+  font-size: var(--type-caption);
   line-height: 1.8;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .studio-story-list > button small {
   display: block;
-  font-size: 9px;
+  font-size: var(--type-micro);
   color: var(--studio-subtle);
   margin-top: 5px;
 }
@@ -1087,13 +1089,13 @@
 }
 .studio-variable > div > span {
   color: var(--studio-subtle);
-  font-size: 9px;
+  font-size: var(--type-micro);
 }
 .studio-variable > small {
   display: block;
   color: var(--studio-accent);
   margin-top: 9px;
-  font-size: 10px;
+  font-size: var(--type-meta);
 }
 .studio-value > summary {
   cursor: pointer;
@@ -1111,7 +1113,7 @@
   display: flex;
   gap: 12px;
   padding: 4px;
-  font-size: 11px;
+  font-size: var(--type-caption);
 }
 .studio-value > div > div > span {
   color: var(--studio-subtle);
@@ -1126,7 +1128,7 @@
   width: 100%;
   min-width: 0;
   padding: 8px;
-  font-size: 11px;
+  font-size: var(--type-caption);
   background: var(--studio-canvas);
 }
 .studio-stack-frame,
@@ -1146,13 +1148,13 @@
   align-items: center;
   gap: 9px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--type-small);
 }
 .studio-stack-frame > summary > span,
 .studio-memory-block > summary > small {
   color: var(--studio-accent);
   margin-left: auto;
-  font-size: 9px;
+  font-size: var(--type-micro);
 }
 .studio-memory-cells {
   display: flex;
@@ -1172,7 +1174,7 @@
   border-radius: 4px;
 }
 .studio-memory-cells small {
-  font-size: 9px;
+  font-size: var(--type-micro);
   color: var(--studio-subtle);
 }
 .studio-memory-cells .changed {
@@ -1195,7 +1197,7 @@
   margin: 24px 0;
 }
 .studio-learning-tip p {
-  font-size: 11px;
+  font-size: var(--type-caption);
   line-height: 1.9;
 }
 .studio-inspector-body > .studio-eyebrow {
@@ -1205,7 +1207,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 9px 20px;
-  font-size: 11px;
+  font-size: var(--type-caption);
   margin: 8px 0;
 }
 .studio-definition-list dt {
@@ -1218,7 +1220,7 @@
 }
 .flow-studio .studio-muted {
   color: var(--studio-muted);
-  font-size: 11px;
+  font-size: var(--type-caption);
   line-height: 1.85;
   margin: 10px 0;
 }
@@ -1226,7 +1228,7 @@
   color: var(--cs-warning);
   background: var(--cs-warning-soft);
   padding: 10px 14px;
-  font-size: 11px;
+  font-size: var(--type-caption);
   line-height: 1.7;
 }
 .flow-studio .studio-error {
@@ -1236,7 +1238,7 @@
   border-radius: 5px;
   margin-top: 15px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--type-small);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -1244,7 +1246,7 @@
   padding: 9px 15px;
   border-top: 1px solid var(--studio-border);
   color: var(--studio-subtle);
-  font-size: 10px;
+  font-size: var(--type-meta);
   line-height: 1.7;
   max-height: 70px;
   overflow: auto;
@@ -1298,11 +1300,11 @@
 .studio-speed select {
   border: 0;
   background: transparent;
-  font-size: 11px;
+  font-size: var(--type-caption);
 }
 .studio-timeline-caption {
   color: var(--studio-subtle);
-  font-size: 10px;
+  font-size: var(--type-meta);
   white-space: nowrap;
 }
 .studio-status {
@@ -1314,7 +1316,7 @@
   border-top: 1px solid var(--studio-border);
   background: var(--studio-secondary);
   color: var(--studio-subtle);
-  font-size: 10px;
+  font-size: var(--type-meta);
   flex-shrink: 0;
 }
 .studio-status > div {
@@ -1332,7 +1334,7 @@
 .studio-status > button {
   padding: 0;
   min-height: 20px;
-  font-size: 10px;
+  font-size: var(--type-meta);
 }
 .studio-mobile-navigation {
   display: none;
@@ -1350,7 +1352,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--type-small);
   padding-block: 10px;
   border-bottom: 1px solid var(--studio-border);
 }
@@ -1363,7 +1365,7 @@
 }
 .studio-settings > button {
   margin-block: 17px;
-  font-size: 11px;
+  font-size: var(--type-caption);
   border: 1px solid var(--studio-border);
   text-align: left;
 }
@@ -1376,7 +1378,7 @@
   background: var(--studio-surface) !important;
 }
 .studio-explorer-body > section button {
-  font-size: 11px;
+  font-size: var(--type-caption);
   min-height: 30px;
 }
 .studio-explorer-body > section .tracking-\[0\.18em\] {
@@ -1438,7 +1440,7 @@
   opacity: 0.4;
 }
 .studio-command-dialog kbd {
-  font-size: 10px;
+  font-size: var(--type-meta);
   color: var(--cs-text-subtle);
 }
 .studio-command-dialog footer {
@@ -1548,13 +1550,14 @@
     min-width: 0;
     max-width: 110px;
     gap: 6px;
+    flex-shrink: 0;
   }
   .studio-brand > a > div > div:first-child {
     width: 25px !important;
     height: 25px !important;
   }
   .studio-brand h1 {
-    font-size: 12px !important;
+    font-size: var(--type-small) !important;
   }
   .studio-workspace-switch {
     display: none !important;
@@ -1569,13 +1572,13 @@
   .studio-toolbar-actions > select {
     max-width: 90px;
     width: 82px;
-    font-size: 10px;
+    font-size: var(--type-meta);
     padding: 6px 3px;
   }
   .studio-toolbar .studio-primary {
     min-height: 32px;
     padding: 7px 9px;
-    font-size: 11px;
+    font-size: var(--type-caption);
     gap: 5px;
   }
   .studio-toolbar .studio-primary > span {
@@ -1639,7 +1642,7 @@
   }
   .studio-editor-tab {
     padding-inline: 11px;
-    font-size: 11px;
+    font-size: var(--type-caption);
     gap: 6px;
   }
   .studio-file-language {
@@ -1661,7 +1664,7 @@
     display: none;
   }
   .studio-document-title input {
-    font-size: 11px !important;
+    font-size: var(--type-caption) !important;
   }
   .studio-console-slot {
     display: none;
@@ -1693,7 +1696,7 @@
   }
   .studio-console-meta {
     flex-wrap: wrap;
-    font-size: 9px;
+    font-size: var(--type-micro);
   }
   .studio-console-meta input {
     width: 100% !important;
@@ -1707,7 +1710,7 @@
   }
   .studio-console [role="tab"] {
     padding-inline: 7px !important;
-    font-size: 10px !important;
+    font-size: var(--type-meta) !important;
     min-height: 33px !important;
   }
   .studio-console-actions {
@@ -1734,10 +1737,10 @@
     margin: 4px 8px;
   }
   .studio-step-count {
-    font-size: 9px;
+    font-size: var(--type-micro);
   }
   .studio-speed select {
-    font-size: 10px;
+    font-size: var(--type-meta);
     padding: 3px;
   }
   .studio-mobile-navigation {
@@ -1754,7 +1757,7 @@
     flex-direction: column;
     border-radius: 0;
     min-height: 48px;
-    font-size: 9px;
+    font-size: var(--type-micro);
     color: var(--studio-muted);
   }
   .flow-studio .studio-mobile-navigation > button[aria-current="page"] {
@@ -1765,7 +1768,7 @@
     height: 25px;
     padding-inline: 9px;
     gap: 9px;
-    font-size: 9px;
+    font-size: var(--type-micro);
   }
   .studio-runtime-status,
   .studio-status-language,
@@ -1773,7 +1776,7 @@
     display: none;
   }
   .studio-status > button {
-    font-size: 9px;
+    font-size: var(--type-micro);
   }
   .studio-welcome {
     padding: 30px 22px;
