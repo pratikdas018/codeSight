@@ -7,7 +7,7 @@ const { pathToFileURL } = require('node:url');
 const { _electron: electron } = require(process.env.ALGOLOOM_PLAYWRIGHT_PATH || 'playwright-core');
 const { mockClient } = require('./fixtures/auth.cjs');
 const root = path.resolve(__dirname, '../..');
-const output = path.join(root, 'artifacts/landing');
+const output = path.resolve(process.env.ALGOLOOM_ELECTRON_QA_OUTPUT || path.join(root, 'artifacts/landing'));
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'algoloom-electron-qa-'));
 const withTimeout = async (promise, message) => {
   let timer;
@@ -36,7 +36,7 @@ const withTimeout = async (promise, message) => {
     await page.emulateMedia({ reducedMotion:'reduce' });
     const entry = pathToFileURL(path.resolve(process.env.ALGOLOOM_ELECTRON_QA_DIST || path.join(root, 'frontend/dist'), 'index.html')).href;
     await app.evaluate(async (_electron, url) => { await global.__qaWindow.loadURL(url + '#/'); }, entry);
-    await page.getByRole('button', {name:/Run trace/}).waitFor();
+    await page.getByRole('button', {name:/Run & Visualize|Run trace/}).first().waitFor();
     await page.locator('.monaco-editor .view-lines').first().waitFor();
     assert.equal(await page.locator('#hero-heading').count(), 0);
     assert.equal(await page.evaluate(() => window.electronAPI.env.isElectron), true);
@@ -60,7 +60,7 @@ const withTimeout = async (promise, message) => {
     ));
     assert.ok(workers.every(worker => worker.url.startsWith('file:') && worker.initialized), 'Local workers must initialize');
     await page.reload();
-    await page.getByRole('button', {name:/Run trace/}).waitFor();
+    await page.getByRole('button', {name:/Run & Visualize|Run trace/}).first().waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.algoloomTheme), 'light');
     await page.evaluate(() => { location.hash = '#/algorithms?category=sorting&algorithm=bubble-sort'; });
     await page.getByRole('button', {name:'Bubble Sort',exact:true}).waitFor();

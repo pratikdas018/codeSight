@@ -4,6 +4,7 @@ export const usePlayback = (
   stepCount: number,
   setStepIndex: Dispatch<SetStateAction<number>>,
   stepDurationMs = 900,
+  traceIdentity?: unknown,
 ) => {
   const [isPlaying, setIsPlaying] = useState(false);
 
@@ -47,7 +48,7 @@ export const usePlayback = (
     return () => {
       window.cancelAnimationFrame(frameId);
     };
-  }, [isPlaying, setStepIndex, stepCount, stepDurationMs]);
+  }, [isPlaying, setStepIndex, stepCount, stepDurationMs, traceIdentity]);
 
   const togglePlayback = () => {
     if (stepCount === 0) {

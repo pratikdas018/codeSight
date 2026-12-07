@@ -29,19 +29,14 @@ const mapHistoryRecord = (entry: {
   executionTime: entry.execution_time,
   createdAt: entry.created_at,
   runtimeStatus: entry.runtime_status,
-  codeSnippet: entry.snippet
-    ? {
-        id: entry.snippet.id,
-        title: entry.snippet.title,
-        language: entry.snippet.language,
-        code: entry.snippet.code,
-      }
-    : {
-        id: entry.snippet_id ?? entry.id,
-        title: entry.snippet_title,
-        language: entry.snippet_language,
-        code: entry.snippet_code,
-      },
+  // A joined snippet may have changed since this execution. Restore the
+  // immutable snapshot columns rather than its current source.
+  codeSnippet: {
+    id: entry.snippet_id ?? entry.id,
+    title: entry.snippet_title,
+    language: entry.snippet_language,
+    code: entry.snippet_code,
+  },
 });
 
 export const listExecutionHistory = async (userId: string, limit?: number) => {
@@ -53,7 +48,8 @@ export const listExecutionHistory = async (userId: string, limit?: number) => {
     )
     .eq("user_id", sessionUserId)
     .order("created_at", { ascending: false });
-  if (limit !== undefined) query = query.limit(Math.max(1, Math.min(100, Math.trunc(limit) || 4)));
+  if (limit !== undefined)
+    query = query.limit(Math.max(1, Math.min(100, Math.trunc(limit) || 4)));
   const { data, error } = await query;
 
   if (error) {
@@ -68,6 +64,12 @@ export const createExecutionHistory = async (payload: {
   snippetId: string;
   output?: string;
   executionTime: number;
+  source?: {
+    title: string;
+    language: ExecutionHistoryRecord["codeSnippet"]["language"];
+    code: string;
+  };
+  runtimeStatus?: ExecutionHistoryRecord["runtimeStatus"];
 }) => {
   const sessionUserId = await requireSessionUserId(payload.userId);
   const { data: snippet, error: snippetError } = await requireSupabase()
@@ -87,9 +89,10 @@ export const createExecutionHistory = async (payload: {
       user_id: sessionUserId,
       snippet_id: payload.snippetId,
       workspace_id: snippet.workspace_id,
-      snippet_title: snippet.title,
-      snippet_language: snippet.language,
-      snippet_code: snippet.code,
+      snippet_title: payload.source?.title ?? snippet.title,
+      snippet_language: payload.source?.language ?? snippet.language,
+      snippet_code: payload.source?.code ?? snippet.code,
+      runtime_status: payload.runtimeStatus ?? "completed",
       output: payload.output ?? null,
       execution_time: payload.executionTime,
     })

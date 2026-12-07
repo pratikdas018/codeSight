@@ -7,17 +7,12 @@ import {
   useRef,
   useState,
 } from "react";
-import { motion, MotionConfig } from "framer-motion";
+import { MotionConfig } from "framer-motion";
 import Editor, { type OnMount } from "@monaco-editor/react";
 import type * as Monaco from "monaco-editor";
-import clsx from "clsx";
-import { Link, useLocation } from "react-router-dom";
-import { CodeSightLogo } from "../components/CodeSightLogo";
-import { ExecutionVisualizer } from "../components/ExecutionVisualizer";
+import { useLocation, useNavigate } from "react-router-dom";
 import { FeedbackPanel } from "../components/FeedbackPanel";
-import { FooterBar } from "../components/FooterBar";
 import { HelpPanel } from "../components/HelpPanel";
-import { PlaybackDock } from "../components/PlaybackDock";
 import { RuntimeManagerPanel } from "../components/RuntimeManagerPanel";
 import { ToastViewport } from "../components/ToastViewport";
 import { UpdateModal } from "../components/UpdateModal";
@@ -33,7 +28,10 @@ import {
   trackUserActivitySafe,
   trackVisualizationSessionSafe,
 } from "../services/analyticsService";
-import { createExecutionHistory, listExecutionHistory } from "../services/historyService";
+import {
+  createExecutionHistory,
+  listExecutionHistory,
+} from "../services/historyService";
 import {
   createSnippet,
   deleteSnippet as deleteSnippetRecord,
@@ -47,7 +45,7 @@ import {
   fetchRuntimeManager,
   type RuntimeManagerSnapshot,
 } from "../utils/api";
-import type { ExecutionStep, ExecutionTrace } from "../engine/types";
+import type { ExecutionTrace } from "../engine/types";
 import { normalizeAuthEmail, validateEmailAddress } from "../utils/auth";
 import type {
   CodeSnippet,
@@ -61,19 +59,22 @@ import {
   type MenuActionEvent,
   type RecentFileRecord,
 } from "../utils/desktop";
-import {
-  formatDate,
-  formatDuration,
-  formatMemoryUsage,
-} from "../utils/formatters";
+import { formatDate } from "../utils/formatters";
 import { createRendererLogger, logExecutionTrace } from "../utils/logger";
-import { createExecutionClassroomFrame, type ExplanationMode } from "../visualization/executionClassroom";
+import { createExecutionClassroomFrame } from "../visualization/executionClassroom";
 import type { BrandTheme } from "../brand";
 import { useTheme } from "../context/ThemeContext";
-import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import { FACTORIAL_CODE, parsePlaygroundLink } from "../config/playgroundLinks";
 import "../editor/setup";
 import "../styles/workspace-fonts.css";
+import { PlaygroundShell } from "../playground/PlaygroundShell";
+import {
+  registerStudioThemes,
+  studioThemeNames,
+} from "../playground/editorThemes";
+import type { StudioExample } from "../playground/WorkspaceExplorer";
+import { getDefaultWorkspace } from "../services/workspaceService";
+import { validateRuntimeTrace } from "../playground/validateRuntimeTrace";
 
 const createClientLogId = () =>
   globalThis.crypto?.randomUUID?.() ??
@@ -169,24 +170,10 @@ const languageFiles: Record<SupportedLanguage, string> = {
   java: "Main.java",
 };
 
-const languageRunLabels: Record<SupportedLanguage, string> = {
-  javascript: "Node.js",
-  python: "Python",
-  c: "C",
-  cpp: "C++",
-  java: "Java",
-};
-
 type WorkspaceTab = "explorer" | "debugger" | "visualizer";
 type ThemeMode = BrandTheme;
-type FooterTone = "neutral" | "info" | "success" | "warning" | "error";
 type SectionKey =
-  | "guide"
-  | "variables"
-  | "memory"
-  | "flow"
-  | "library"
-  | "account";
+  "guide" | "variables" | "memory" | "flow" | "library" | "account";
 
 interface RuntimeHealthSnapshot {
   connection: "checking" | "online" | "offline";
@@ -203,50 +190,10 @@ const defaultRuntimeHealth: RuntimeHealthSnapshot = {
 };
 
 const monacoThemeMap: Record<ThemeMode, string> = {
-  noctis: "codesight-noctis",
-  graphite: "codesight-graphite",
-  light: "algoloom-light",
+  noctis: studioThemeNames.dark,
+  graphite: studioThemeNames.dark,
+  light: studioThemeNames.light,
 };
-
-const railItems: Array<{
-  label: string;
-  section: SectionKey;
-  tab: WorkspaceTab;
-  icon: string;
-  href?: string;
-}> = [
-  {
-    label: "Explorer",
-    section: "guide",
-    tab: "explorer",
-    icon: "folder_open",
-  },
-  {
-    label: "Visualizer",
-    section: "flow",
-    tab: "visualizer",
-    icon: "insights",
-  },
-  {
-    label: "Algorithms",
-    section: "guide",
-    tab: "explorer",
-    icon: "account_tree",
-    href: "/algorithms",
-  },
-  {
-    label: "History",
-    section: "library",
-    tab: "explorer",
-    icon: "history",
-  },
-  {
-    label: "Settings",
-    section: "account",
-    tab: "explorer",
-    icon: "settings",
-  },
-];
 
 const LANGUAGE_PRESETS: Record<
   SupportedLanguage,
@@ -272,7 +219,8 @@ console.log("total", total);`,
   },
   python: {
     title: "Fibonacci Explorer",
-    headline: "Watch Python execution unfold with variable snapshots and step playback.",
+    headline:
+      "Watch Python execution unfold with variable snapshots and step playback.",
     description:
       "Use the editor, timeline, and memory view together to understand how each statement changes runtime state.",
     code: `def calculate_fibonacci(n):
@@ -348,19 +296,13 @@ int main() {
   },
 };
 
-const summarizeOutput = (lines: string[]) => {
-  if (lines.length === 0) {
-    return "No console output yet.";
-  }
-
-  return lines[lines.length - 1];
-};
-
-const normalizeTracePayload = (incomingTrace: ExecutionTrace): ExecutionTrace => {
+const normalizeTracePayload = (
+  incomingTrace: ExecutionTrace,
+): ExecutionTrace => {
   const frames =
     incomingTrace.traceFrames?.length > 0
       ? incomingTrace.traceFrames
-      : incomingTrace.steps ?? [];
+      : (incomingTrace.steps ?? []);
 
   return {
     ...incomingTrace,
@@ -385,7 +327,7 @@ const isTypingTarget = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   Boolean(
     target.closest(
-      'input, textarea, select, [contenteditable="true"], .monaco-editor textarea',
+      'input, textarea, select, button, a, summary, [role="textbox"], [role="separator"], [role="tab"], [contenteditable="true"], .monaco-editor',
     ),
   );
 
@@ -395,37 +337,57 @@ interface HomePageProps {
 
 const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
   const location = useLocation();
-  const rendererLogger = useMemo(
-    () => createRendererLogger("WORKBENCH"),
-    [],
-  );
-  const [activeWorkspaceTab, setActiveWorkspaceTab] =
-    useState<WorkspaceTab>("explorer");
-  const [activeRailSection, setActiveRailSection] =
-    useState<SectionKey>("guide");
-  const [focusMode, setFocusMode] = useState(false);
-  const [explanationMode, setExplanationMode] = useState<ExplanationMode>("beginner");
+  const navigate = useNavigate();
+  const rendererLogger = useMemo(() => createRendererLogger("WORKBENCH"), []);
   const [playbackRate, setPlaybackRate] = useState(1);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [showProgramInput, setShowProgramInput] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
-  const { resolvedTheme, toggleTheme } = useTheme();
+  const { resolvedTheme } = useTheme();
   const themeMode: ThemeMode = resolvedTheme === "dark" ? "noctis" : "light";
   const [entry] = useState(() => parsePlaygroundLink(location.search));
-  const [language, setLanguage] = useState<SupportedLanguage>(entry.language ?? "python");
-  const [title, setTitle] = useState(entry.example ? "Factorial recursion" : LANGUAGE_PRESETS[entry.language ?? "python"].title);
-  const [code, setCode] = useState(entry.example ? FACTORIAL_CODE : LANGUAGE_PRESETS[entry.language ?? "python"].code);
+  const [language, setLanguage] = useState<SupportedLanguage>(
+    entry.language ?? "python",
+  );
+  const [title, setTitle] = useState(
+    entry.labExample?.title ?? (entry.example
+      ? "Factorial recursion"
+      : LANGUAGE_PRESETS[entry.language ?? "python"].title),
+  );
+  const [code, setCode] = useState(
+    entry.labExample?.source ?? (entry.example
+      ? FACTORIAL_CODE
+      : LANGUAGE_PRESETS[entry.language ?? "python"].code),
+  );
+  const [savedDocument, setSavedDocument] = useState(() => ({
+    code,
+    title,
+    language,
+  }));
+  const [executedDocument, setExecutedDocument] = useState<{
+    code: string;
+    language: SupportedLanguage;
+  } | null>(null);
+  const isDirty =
+    savedDocument.code !== code ||
+    savedDocument.title !== title ||
+    savedDocument.language !== language;
+  const confirmReplace = () =>
+    !isDirty ||
+    window.confirm("You have unsaved changes. Replace the current program?");
+  const executionInFlight = useRef(false);
+  const saveInFlight = useRef(false);
+  const documentGeneration = useRef(0);
   const [programInput, setProgramInput] = useState("");
-  const [trace, setTrace] = useState<ExecutionTrace>(() => createEmptyTrace(entry.language ?? "python"));
+  const [trace, setTrace] = useState<ExecutionTrace>(() =>
+    createEmptyTrace(entry.language ?? "python"),
+  );
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [snippets, setSnippets] = useState<CodeSnippet[]>([]);
   const [history, setHistory] = useState<ExecutionHistoryRecord[]>([]);
   const [currentSnippetId, setCurrentSnippetId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [isExecuting, setIsExecuting] = useState(false);
-  const [executionElapsedMs, setExecutionElapsedMs] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isManagingDesktopFiles, setIsManagingDesktopFiles] = useState(false);
@@ -452,28 +414,44 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
   const decorationsRef =
     useRef<Monaco.editor.IEditorDecorationsCollection | null>(null);
   const monacoRef = useRef<typeof Monaco | null>(null);
+  const traceContext = useRef<Monaco.editor.IContextKey<boolean> | null>(null);
   const revealFrameRef = useRef<number | null>(null);
   const centerNextRevealRef = useRef(false);
-  const executionStartedAtRef = useRef<number | null>(null);
-  const explanationNodeRef = useRef<HTMLDivElement | null>(null);
-  const explanationPositionRef = useRef<Monaco.Position | null>(null);
-  const explanationWidgetRef = useRef<Monaco.editor.IContentWidget | null>(null);
-  const guideSectionRef = useRef<HTMLDivElement | null>(null);
-  const variablesSectionRef = useRef<HTMLDivElement | null>(null);
-  const memorySectionRef = useRef<HTMLDivElement | null>(null);
-  const flowSectionRef = useRef<HTMLDivElement | null>(null);
-  const librarySectionRef = useRef<HTMLDivElement | null>(null);
   const accountSectionRef = useRef<HTMLDivElement | null>(null);
   const appliedSearch = useRef(location.search);
 
   useEffect(() => {
     if (appliedSearch.current === location.search) return;
-    appliedSearch.current = location.search;
     const next = parsePlaygroundLink(location.search);
     if (!next.language) return;
+    if (!confirmReplace()) {
+      navigate(
+        { pathname: location.pathname, search: appliedSearch.current },
+        { replace: true },
+      );
+      return;
+    }
+    appliedSearch.current = location.search;
+    setSavedDocument({
+      language: next.language,
+      title: next.labExample?.title ?? (next.example
+        ? "Factorial recursion"
+        : LANGUAGE_PRESETS[next.language].title),
+      code: next.labExample?.source ?? (next.example
+        ? FACTORIAL_CODE
+        : LANGUAGE_PRESETS[next.language].code),
+    });
     setLanguage(next.language);
-    setTitle(next.example ? "Factorial recursion" : LANGUAGE_PRESETS[next.language].title);
-    setCode(next.example ? FACTORIAL_CODE : LANGUAGE_PRESETS[next.language].code);
+    setTitle(
+      next.labExample?.title ?? (next.example
+        ? "Factorial recursion"
+        : LANGUAGE_PRESETS[next.language].title),
+    );
+    setCode(
+      next.labExample?.source ?? (next.example ? FACTORIAL_CODE : LANGUAGE_PRESETS[next.language].code),
+    );
+    documentGeneration.current += 1;
+    setExecutedDocument(null);
     setTrace(createEmptyTrace(next.language));
     setCurrentStepIndex(0);
     setCurrentSnippetId(null);
@@ -489,15 +467,25 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
   useEffect(() => {
     const id = new URLSearchParams(location.search).get("history");
     if (!id || id === openedHistory.current) return;
-    const record = history.find((item) => item.id === id && item.userId === user?.id);
+    const record = history.find(
+      (item) => item.id === id && item.userId === user?.id,
+    );
     if (!record) return;
     openedHistory.current = id;
+    if (!confirmReplace()) return;
+    setSavedDocument({
+      code: record.codeSnippet.code,
+      title: record.codeSnippet.title,
+      language: record.codeSnippet.language,
+    });
     setLanguage(record.codeSnippet.language);
     setTitle(record.codeSnippet.title);
     setCode(record.codeSnippet.code);
     setCurrentSnippetId(null);
     setDesktopFilePath(null);
     setDesktopFileName(null);
+    documentGeneration.current += 1;
+    setExecutedDocument(null);
     setTrace(createEmptyTrace(record.codeSnippet.language));
     setCurrentStepIndex(0);
   }, [history, location.search, user?.id]);
@@ -515,24 +503,6 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
   useEffect(() => {
     monacoRef.current?.editor.setTheme(monacoThemeMap[themeMode]);
   }, [themeMode]);
-
-  useEffect(() => {
-    if (!isExecuting || executionStartedAtRef.current === null) {
-      return;
-    }
-
-    const timer = window.setInterval(() => {
-      if (executionStartedAtRef.current === null) {
-        return;
-      }
-
-      setExecutionElapsedMs(Date.now() - executionStartedAtRef.current);
-    }, 120);
-
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [isExecuting]);
 
   useEffect(() => {
     let isMounted = true;
@@ -610,18 +580,34 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
     }
   });
 
+  const isTraceStale = Boolean(
+    executedDocument &&
+    (executedDocument.code !== code || executedDocument.language !== language),
+  );
+  useEffect(() => {
+    traceContext.current?.set(
+      Boolean(playbackFrames.length && !isTraceStale && !isExecuting),
+    );
+  }, [playbackFrames.length, isTraceStale, isExecuting]);
+  useEffect(() => {
+    if (isTraceStale) stopPlayback();
+  }, [isTraceStale]);
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (isDirty) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isDirty]);
   const activeStep = playbackFrames[currentStepIndex] ?? null;
   const previousStep =
-    currentStepIndex > 0 ? playbackFrames[currentStepIndex - 1] ?? null : null;
-  const consoleOutput =
-    activeStep?.stdout ??
-    activeStep?.output ??
-    (playbackFrames.length > 0
-      ? playbackFrames[playbackFrames.length - 1]?.stdout ??
-        playbackFrames[playbackFrames.length - 1]?.output ??
-        trace.outputLines
-      : trace.outputLines);
-  const deferredCode = useDeferredValue(code);
+    currentStepIndex > 0
+      ? (playbackFrames[currentStepIndex - 1] ?? null)
+      : null;
+  const deferredCode = useDeferredValue(executedDocument?.code ?? code);
   const codeLines = useMemo(() => deferredCode.split(/\r?\n/), [deferredCode]);
   const classroomFrame = useMemo(
     () =>
@@ -645,54 +631,21 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
     ],
   );
   const activeLineNumber = classroomFrame.lineNumber;
-  const currentFunctionName = classroomFrame.functionName;
-  const visualizationModel = classroomFrame.visualization;
-  const trackedVariables = classroomFrame.trackedVariables;
-  const featuredVariables = trackedVariables.slice(0, 3);
-  const changedVariables = classroomFrame.changedVariables;
-  const primaryArray = visualizationModel.arrays[0] ?? null;
-  const stackFrames = playbackFrames
-    .slice(Math.max(0, currentStepIndex - 2), currentStepIndex + 1)
-    .reverse();
-  const flowWindow = playbackFrames.slice(
-    Math.max(0, currentStepIndex - 2),
-    Math.min(playbackFrames.length, currentStepIndex + 3),
-  );
-  const activeLineCode = classroomFrame.lineCode;
-  const playbackSummary = classroomFrame.explanation;
-  const changedVariableSummary =
-    changedVariables.length > 0
-      ? changedVariables
-          .slice(0, 3)
-          .map((variable) => `${variable.name} = ${variable.currentValue}`)
-          .join(" | ")
-      : playbackFrames.length === 0
-        ? "No variables yet. Press Run to capture state changes."
-        : "This step did not change any tracked variables.";
-  const beginnerChecklist =
-    playbackFrames.length === 0
-      ? [
-          "Paste code or use the starter example.",
-          "Pick the correct language from the top bar.",
-          "Press Run to create the execution story.",
-        ]
-      : [
-          "Use Back, Play, and Next to move through the story.",
-          "Read the synced explanation before looking at the raw code.",
-          "Watch the variable cards to see what changed on this step.",
-        ];
 
   const enrichSnippetsWithExecutionCounts = (
     snippetList: CodeSnippet[],
     historyList: ExecutionHistoryRecord[],
   ) => {
-    const counts = historyList.reduce<Map<string, number>>((accumulator, entry) => {
-      accumulator.set(
-        entry.snippetId,
-        (accumulator.get(entry.snippetId) ?? 0) + 1,
-      );
-      return accumulator;
-    }, new Map<string, number>());
+    const counts = historyList.reduce<Map<string, number>>(
+      (accumulator, entry) => {
+        accumulator.set(
+          entry.snippetId,
+          (accumulator.get(entry.snippetId) ?? 0) + 1,
+        );
+        return accumulator;
+      },
+      new Map<string, number>(),
+    );
 
     return snippetList.map((snippet) => ({
       ...snippet,
@@ -732,11 +685,11 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
   };
 
   const resetWorkspace = (nextLanguage: SupportedLanguage) => {
+    documentGeneration.current += 1;
+    setExecutedDocument(null);
     setTrace(createEmptyTrace(nextLanguage));
     setCurrentStepIndex(0);
     setCurrentSnippetId(null);
-    setActiveWorkspaceTab("explorer");
-    setActiveRailSection("guide");
   };
 
   const applyEditorDocument = ({
@@ -766,6 +719,8 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
   };
 
   const createNewDesktopFile = () => {
+    if (!confirmReplace()) return;
+    setSavedDocument({ code: "", title: "Untitled", language });
     applyEditorDocument({
       nextLanguage: language,
       nextTitle: "Untitled",
@@ -780,6 +735,7 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
   };
 
   const openDesktopFile = async (filePath?: string) => {
+    if (!confirmReplace()) return;
     if (!window.electronAPI) {
       return;
     }
@@ -796,13 +752,18 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
       const resolvedPath = result.filePath ?? filePath ?? null;
       const resolvedName =
         result.name ??
-        (resolvedPath ? resolvedPath.split(/[/\\]/).pop() ?? null : null);
+        (resolvedPath ? (resolvedPath.split(/[/\\]/).pop() ?? null) : null);
       const nextLanguage = inferLanguageFromPath(
         resolvedPath ?? resolvedName ?? languageFiles[language],
       );
       const nextTitle =
-        resolvedName?.replace(/\.[^.]+$/, "") || LANGUAGE_PRESETS[nextLanguage].title;
-
+        resolvedName?.replace(/\.[^.]+$/, "") ||
+        LANGUAGE_PRESETS[nextLanguage].title;
+      setSavedDocument({
+        code: result.content,
+        title: nextTitle,
+        language: nextLanguage,
+      });
       applyEditorDocument({
         nextLanguage,
         nextTitle,
@@ -858,7 +819,11 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
         return;
       }
 
-      const nextFileName = result.name ?? desktopFileName ?? buildSuggestedFileName(title, language);
+      const nextFileName =
+        result.name ??
+        desktopFileName ??
+        buildSuggestedFileName(title, language);
+      setSavedDocument({ code, title, language });
       setDesktopFilePath(result.filePath ?? desktopFilePath);
       setDesktopFileName(nextFileName);
       if (user?.id) {
@@ -938,6 +903,7 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
   };
 
   const openLocalDesktopSnippet = async () => {
+    if (!confirmReplace()) return;
     if (!window.electronAPI) {
       return;
     }
@@ -950,14 +916,19 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
       if (result.canceled || !result.snippet) {
         return;
       }
-
+      setSavedDocument({
+        code: result.snippet.code,
+        title: result.snippet.title,
+        language: result.snippet.language,
+      });
       applyEditorDocument({
         nextLanguage: result.snippet.language,
         nextTitle: result.snippet.title,
         nextCode: result.snippet.code,
         nextFilePath: result.filePath ?? result.snippet.filePath,
         nextFileName:
-          (result.filePath ?? result.snippet.filePath).split(/[/\\]/).pop() ?? null,
+          (result.filePath ?? result.snippet.filePath).split(/[/\\]/).pop() ??
+          null,
       });
       if (user?.id) {
         void trackUserActivitySafe({
@@ -1053,7 +1024,10 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
   }, [isDesktop]);
 
   useEffect(() => {
-    if (currentStepIndex >= playbackFrames.length && playbackFrames.length > 0) {
+    if (
+      currentStepIndex >= playbackFrames.length &&
+      playbackFrames.length > 0
+    ) {
       setCurrentStepIndex(playbackFrames.length - 1);
     }
   }, [currentStepIndex, playbackFrames.length]);
@@ -1076,13 +1050,16 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
     }
 
     if (trace.status === "completed") {
-      rendererLogger.warn("Execution completed without playback frames in the renderer.", {
-        executionId: trace.executionId,
-        traceId: trace.traceId,
-        language: trace.language,
-        traceStatus: trace.traceSummary.status,
-        traceError: trace.traceSummary.error,
-      });
+      rendererLogger.warn(
+        "Execution completed without playback frames in the renderer.",
+        {
+          executionId: trace.executionId,
+          traceId: trace.traceId,
+          language: trace.language,
+          traceStatus: trace.traceSummary.status,
+          traceError: trace.traceSummary.error,
+        },
+      );
     }
   }, [
     isExecuting,
@@ -1115,17 +1092,15 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
       editor.setPosition({ lineNumber: diagnostic.line, column });
       editor.revealPositionInCenter(
         { lineNumber: diagnostic.line, column },
-        monaco.editor.ScrollType.Smooth,
+        matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? monaco.editor.ScrollType.Immediate
+          : monaco.editor.ScrollType.Smooth,
       );
     },
   );
 
   const syncEditorToLine = useEffectEvent(
-    (
-      lineNumber: number,
-      column = 1,
-      options: { center?: boolean } = {},
-    ) => {
+    (lineNumber: number, column = 1, options: { center?: boolean } = {}) => {
       const editor = editorRef.current;
       const monaco = monacoRef.current;
 
@@ -1164,7 +1139,9 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
         editor.setPosition(position);
 
         if (options.center || !isVisible || isNearViewportEdge) {
-          const lineHeight = editor.getOption(monaco.editor.EditorOption.lineHeight);
+          const lineHeight = editor.getOption(
+            monaco.editor.EditorOption.lineHeight,
+          );
           const editorHeight = editor.getLayoutInfo().height;
           const centeredTop = Math.max(
             0,
@@ -1173,10 +1150,25 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
               lineHeight / 2,
           );
 
-          editor.setScrollTop(centeredTop, monaco.editor.ScrollType.Smooth);
-          editor.revealLineInCenter(targetLine, monaco.editor.ScrollType.Smooth);
+          editor.setScrollTop(
+            centeredTop,
+            matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? monaco.editor.ScrollType.Immediate
+              : monaco.editor.ScrollType.Smooth,
+          );
+          editor.revealLineInCenter(
+            targetLine,
+            matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? monaco.editor.ScrollType.Immediate
+              : monaco.editor.ScrollType.Smooth,
+          );
         } else {
-          editor.revealLine(targetLine, monaco.editor.ScrollType.Smooth);
+          editor.revealLine(
+            targetLine,
+            matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? monaco.editor.ScrollType.Immediate
+              : monaco.editor.ScrollType.Smooth,
+          );
         }
 
         revealFrameRef.current = null;
@@ -1188,111 +1180,38 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
     editorRef.current = editor;
     monacoRef.current = monaco;
     decorationsRef.current = editor.createDecorationsCollection([]);
-    explanationNodeRef.current = document.createElement("div");
-
-    monaco.editor.defineTheme("codesight-noctis", {
-      base: "vs-dark",
-      inherit: true,
-      rules: [
-        { token: "comment", foreground: "6A9955", fontStyle: "italic" },
-        { token: "keyword", foreground: "C586C0" },
-        { token: "string", foreground: "CE9178" },
-        { token: "number", foreground: "B5CEA8" },
-        { token: "type.identifier", foreground: "4EC9B0" },
-        { token: "identifier", foreground: "9CDCFE" },
-        { token: "function", foreground: "DCDCAA" },
-        { token: "delimiter", foreground: "D4D4D4" },
-      ],
-      colors: {
-        "editor.background": "#1E1E1E",
-        "editor.foreground": "#D4D4D4",
-        "editorGutter.background": "#1E1E1E",
-        "editorLineNumber.foreground": "#858585",
-        "editorLineNumber.activeForeground": "#C6C6C6",
-        "editor.selectionBackground": "#264F78",
-        "editor.inactiveSelectionBackground": "#3A3D41",
-        "editor.lineHighlightBackground": "#2A2D2E",
-        "editorCursor.foreground": "#AEAFAD",
-        "editorWhitespace.foreground": "#3B3B3B",
-        "editorIndentGuide.background1": "#404040",
-        "editorIndentGuide.activeBackground1": "#707070",
-        "editorBracketMatch.background": "#0064001A",
-        "editorBracketMatch.border": "#888888",
-      },
-    });
-    monaco.editor.defineTheme("codesight-graphite", {
-      base: "vs-dark",
-      inherit: true,
-      rules: [
-        { token: "comment", foreground: "608B4E", fontStyle: "italic" },
-        { token: "keyword", foreground: "C586C0" },
-        { token: "string", foreground: "CE9178" },
-        { token: "number", foreground: "B5CEA8" },
-        { token: "type.identifier", foreground: "4EC9B0" },
-        { token: "identifier", foreground: "9CDCFE" },
-        { token: "function", foreground: "DCDCAA" },
-        { token: "delimiter", foreground: "CCCCCC" },
-      ],
-      colors: {
-        "editor.background": "#181818",
-        "editor.foreground": "#CCCCCC",
-        "editorGutter.background": "#181818",
-        "editorLineNumber.foreground": "#6E7681",
-        "editorLineNumber.activeForeground": "#D4D4D4",
-        "editor.selectionBackground": "#264F78",
-        "editor.inactiveSelectionBackground": "#31353A",
-        "editor.lineHighlightBackground": "#232323",
-        "editorCursor.foreground": "#CCCCCC",
-        "editorWhitespace.foreground": "#333333",
-        "editorIndentGuide.background1": "#3A3A3A",
-        "editorIndentGuide.activeBackground1": "#666666",
-        "editorBracketMatch.background": "#00640014",
-        "editorBracketMatch.border": "#7D7D7D",
-      },
-    });
-    monaco.editor.defineTheme("algoloom-light", {
-      base: "vs",
-      inherit: true,
-      rules: [
-        { token: "comment", foreground: "6B7280", fontStyle: "italic" },
-        { token: "keyword", foreground: "7C3AED" },
-        { token: "string", foreground: "0F766E" },
-        { token: "number", foreground: "0369A1" },
-        { token: "type.identifier", foreground: "0F766E" },
-        { token: "identifier", foreground: "1D4ED8" },
-        { token: "function", foreground: "92400E" },
-      ],
-      colors: {
-        "editor.background": "#F8FAFC",
-        "editor.foreground": "#182331",
-        "editorGutter.background": "#F8FAFC",
-        "editorLineNumber.foreground": "#94A3B8",
-        "editorLineNumber.activeForeground": "#334155",
-        "editor.selectionBackground": "#BAE6FD",
-        "editor.lineHighlightBackground": "#EAF5F5",
-        "editorCursor.foreground": "#0F766E",
-      },
-    });
-    monaco.editor.setTheme(monacoThemeMap[themeMode]);
-
-    explanationWidgetRef.current = {
-      getId: () => "codesight-explanation-widget",
-      getDomNode: () => explanationNodeRef.current as HTMLDivElement,
-      getPosition: () =>
-        explanationPositionRef.current
-          ? {
-              position: explanationPositionRef.current,
-              preference: [
-                monaco.editor.ContentWidgetPositionPreference.ABOVE,
-                monaco.editor.ContentWidgetPositionPreference.BELOW,
-              ],
-            }
-          : null,
-    };
-
-    editor.addContentWidget(
-      explanationWidgetRef.current as Monaco.editor.IContentWidget,
+    traceContext.current = editor.createContextKey(
+      "algoloom.traceReady",
+      Boolean(playbackFrames.length && !isTraceStale && !isExecuting),
     );
+    editor.addAction({
+      id: "algoloom.run",
+      label: "Run & Visualize",
+      keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],
+      run: () => editorShortcut("run"),
+    });
+    editor.addAction({
+      id: "algoloom.save",
+      label: "Save workspace",
+      keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS],
+      run: () => editorShortcut("save"),
+    });
+    editor.addAction({
+      id: "algoloom.next",
+      precondition: "algoloom.traceReady",
+      label: "Next execution step",
+      keybindings: [monaco.KeyCode.F8],
+      run: () => editorShortcut("next"),
+    });
+    editor.addAction({
+      id: "algoloom.previous",
+      precondition: "algoloom.traceReady",
+      label: "Previous execution step",
+      keybindings: [monaco.KeyMod.Shift | monaco.KeyCode.F8],
+      run: () => editorShortcut("previous"),
+    });
+
+    monaco.editor.setTheme(monacoThemeMap[themeMode]);
   };
 
   useEffect(() => {
@@ -1303,7 +1222,7 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
       return;
     }
 
-    if (!activeLineNumber) {
+    if (!activeLineNumber || isTraceStale) {
       decorationsRef.current.set([]);
       return;
     }
@@ -1321,59 +1240,12 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
     const shouldCenter = centerNextRevealRef.current;
     centerNextRevealRef.current = false;
     syncEditorToLine(activeLineNumber, 1, { center: shouldCenter });
-  }, [activeLineNumber, currentStepIndex, syncEditorToLine]);
-
-  useEffect(() => {
-    const editor = editorRef.current;
-    const monaco = monacoRef.current;
-    const explanationNode = explanationNodeRef.current;
-    const explanationWidget = explanationWidgetRef.current;
-
-    if (!editor || !monaco || !explanationNode || !explanationWidget) {
-      return;
-    }
-
-    if (!activeLineNumber || !classroomFrame.explanation) {
-      explanationNode.style.display = "none";
-      explanationPositionRef.current = null;
-      editor.layoutContentWidget(explanationWidget);
-      return;
-    }
-
-    explanationNode.style.display = "block";
-    explanationNode.className = clsx(
-      "codesight-explanation-widget",
-      focusMode || isPlaying ? "codesight-explanation-widget-focus" : "",
-    );
-
-    const titleNode = document.createElement("p");
-    titleNode.className = "codesight-explanation-title";
-    titleNode.textContent = `Line ${activeLineNumber}`;
-
-    const bodyNode = document.createElement("p");
-    bodyNode.className = "codesight-explanation-body";
-    bodyNode.textContent = classroomFrame.explanation;
-
-    explanationNode.replaceChildren(titleNode, bodyNode);
-    explanationPositionRef.current = new monaco.Position(activeLineNumber, 1);
-    editor.layoutContentWidget(explanationWidget);
-  }, [
-    activeLineNumber,
-    classroomFrame.explanation,
-    currentStepIndex,
-    focusMode,
-    isPlaying,
-    syncEditorToLine,
-  ]);
+  }, [activeLineNumber, currentStepIndex, isTraceStale, syncEditorToLine]);
 
   useEffect(
     () => () => {
       if (typeof revealFrameRef.current === "number") {
         window.cancelAnimationFrame(revealFrameRef.current);
-      }
-
-      if (editorRef.current && explanationWidgetRef.current) {
-        editorRef.current.removeContentWidget(explanationWidgetRef.current);
       }
     },
     [],
@@ -1388,19 +1260,15 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
       return;
     }
 
-    const markers = trace.diagnostics
+    const markers = (isTraceStale ? [] : trace.diagnostics)
       .filter((diagnostic) => typeof diagnostic.line === "number")
       .map((diagnostic) => ({
         startLineNumber: Math.max(1, diagnostic.line ?? 1),
         startColumn: Math.max(1, diagnostic.column ?? 1),
-        endLineNumber: Math.max(
-          1,
-          diagnostic.endLine ?? diagnostic.line ?? 1,
-        ),
+        endLineNumber: Math.max(1, diagnostic.endLine ?? diagnostic.line ?? 1),
         endColumn: Math.max(
           2,
-          diagnostic.endColumn ??
-            (diagnostic.column ?? 1) + 1,
+          diagnostic.endColumn ?? (diagnostic.column ?? 1) + 1,
         ),
         severity:
           diagnostic.severity === "warning"
@@ -1420,27 +1288,34 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
     return () => {
       monaco.editor.setModelMarkers(model, "codesight-runtime", []);
     };
-  }, [language, trace.diagnostics]);
+  }, [language, trace.diagnostics, isTraceStale]);
 
   const runCode = async () => {
-    if (isExecuting) {
-      return;
-    }
+    if (executionInFlight.current) return;
+    // Monaco owns the live model. Read it at the action boundary so a shortcut
+    // immediately after an edit cannot run a previous React render's source.
+    const executionCode = editorRef.current?.getValue() ?? code;
+    executionInFlight.current = true;
+    const requestDocument = documentGeneration.current;
 
     stopPlayback();
-    executionStartedAtRef.current = Date.now();
-    setExecutionElapsedMs(0);
     setIsExecuting(true);
 
     try {
-      const rawTrace = await executeCodeRequest(code, language, programInput);
+      const rawTrace = await executeCodeRequest(
+        executionCode,
+        language,
+        programInput,
+      );
+      if (requestDocument !== documentGeneration.current) return;
+      validateRuntimeTrace(rawTrace);
       const nextTrace = normalizeTracePayload(rawTrace);
+      setExecutedDocument({ code: executionCode, language });
       logExecutionTrace(nextTrace, {
         trigger: "runCode",
       });
       centerNextRevealRef.current = true;
       setTrace(nextTrace);
-      setExecutionElapsedMs(nextTrace.executionTime);
       setRuntimeHealth((current) => ({
         ...current,
         connection: "online",
@@ -1448,10 +1323,9 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
       setCurrentStepIndex(0);
       setIsPlaying(false);
       const nextPlaybackFrames =
-        nextTrace.traceFrames.length > 0 ? nextTrace.traceFrames : nextTrace.steps;
-
-      setActiveWorkspaceTab(nextPlaybackFrames.length > 0 ? "debugger" : "explorer");
-      setActiveRailSection(nextPlaybackFrames.length > 0 ? "variables" : "guide");
+        nextTrace.traceFrames.length > 0
+          ? nextTrace.traceFrames
+          : nextTrace.steps;
 
       if (nextTrace.status !== "completed") {
         if (user?.id) {
@@ -1473,7 +1347,7 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
             : "";
         setNotice({
           tone: "error",
-          message: `${languageLabels[language]} ${nextTrace.status.replace(/_/g, " ")} in ${nextTrace.executionTime}ms. ${((primaryDiagnostic?.summary ?? nextTrace.error) || "Execution failed.")}${timeoutHint}`,
+          message: `${languageLabels[language]} ${nextTrace.status.replace(/_/g, " ")} in ${nextTrace.executionTime}ms. ${(primaryDiagnostic?.summary ?? nextTrace.error) || "Execution failed."}${timeoutHint}`,
         });
         if (primaryDiagnostic?.line) {
           focusDiagnostic(primaryDiagnostic);
@@ -1495,15 +1369,6 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
             },
           });
         }
-        setNotice({
-          tone: "success",
-          message:
-            nextPlaybackFrames.length > 0
-              ? nextTrace.traceSummary.status === "fallback"
-                ? `${languageLabels[language]} execution completed in ${nextTrace.executionTime}ms with ${nextPlaybackFrames.length} fallback frames. ${nextTrace.traceSummary.error || nextTrace.traceSummary.message}`
-                : `${languageLabels[language]} execution completed in ${nextTrace.executionTime}ms with ${nextPlaybackFrames.length} frames.`
-              : `${languageLabels[language]} execution completed in ${nextTrace.executionTime}ms.`,
-        });
       }
 
       if (!user || !currentSnippetId) {
@@ -1511,7 +1376,7 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
           void trackExecutionLogSafe({
             userId: user.id,
             language,
-            code,
+            code: executionCode,
             trace: nextTrace,
             metadata: {
               hadSavedSnippet: false,
@@ -1526,7 +1391,7 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
         await trackExecutionLogSafe({
           userId: user.id,
           language,
-          code,
+          code: executionCode,
           trace: nextTrace,
           metadata: {
             snippetId: currentSnippetId,
@@ -1536,10 +1401,14 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
         await createExecutionHistory({
           userId: user.id,
           snippetId: currentSnippetId,
+          source: { title, language, code: executionCode },
+          runtimeStatus: nextTrace.timedOut
+            ? "timeout"
+            : nextTrace.status === "completed"
+              ? "completed"
+              : "error",
           output:
-            nextTrace.output ||
-            nextTrace.outputLines.join("\n") ||
-            undefined,
+            nextTrace.output || nextTrace.outputLines.join("\n") || undefined,
           executionTime: nextTrace.executionTime,
         });
         await refreshWorkspaceData();
@@ -1561,6 +1430,7 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
         });
       }
     } catch (error) {
+      if (requestDocument !== documentGeneration.current) return;
       const message =
         error instanceof Error ? error.message : "Unable to execute code.";
       rendererLogger.error("Run request failed in the renderer.", error, {
@@ -1568,11 +1438,12 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
         hasProgramInput: Boolean(programInput.trim()),
       });
 
+      setExecutedDocument({ code: executionCode, language });
       setTrace({
         ...createEmptyTrace(language),
+        status: "internal_error",
         error: message,
       });
-      setExecutionElapsedMs(0);
       if (/fetch|network|backend request failed/i.test(message)) {
         setRuntimeHealth((current) => ({
           ...current,
@@ -1584,7 +1455,7 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
         message,
       });
     } finally {
-      executionStartedAtRef.current = null;
+      executionInFlight.current = false;
       setIsExecuting(false);
     }
   };
@@ -1598,21 +1469,44 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
       return;
     }
 
+    if (saveInFlight.current) return;
+    saveInFlight.current = true;
+    const sourceToSave = editorRef.current?.getValue() ?? code;
+    const savedDocumentGeneration = documentGeneration.current;
     setIsSaving(true);
 
     try {
+      const workspaceId = currentSnippetId
+        ? snippets.find((snippet) => snippet.id === currentSnippetId)
+            ?.workspaceId
+        : (await getDefaultWorkspace(user.id)).id;
       const snippetPayload = {
         userId: user.id,
+        workspaceId,
         title: title.trim() || "Untitled snippet",
         language,
-        code,
+        code: sourceToSave,
       };
       const savedSnippet = currentSnippetId
         ? await updateSnippet(currentSnippetId, snippetPayload)
         : await createSnippet(snippetPayload);
 
+      if (savedDocumentGeneration !== documentGeneration.current) {
+        await refreshWorkspaceData();
+        setNotice({
+          tone: "success",
+          message:
+            "Saved the previous document. Your current source is unchanged.",
+        });
+        return;
+      }
+      setSavedDocument({
+        code: savedSnippet.code,
+        title: savedSnippet.title,
+        language: savedSnippet.language,
+      });
       setCurrentSnippetId(savedSnippet.id);
-      setTitle(savedSnippet.title);
+      setTitle((current) => (current === title ? savedSnippet.title : current));
       void trackUserActivitySafe({
         userId: user.id,
         action: "save_file",
@@ -1635,14 +1529,17 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
       });
       setNotice({
         tone: "error",
-        message: error instanceof Error ? error.message : "Unable to save code.",
+        message:
+          error instanceof Error ? error.message : "Unable to save code.",
       });
     } finally {
+      saveInFlight.current = false;
       setIsSaving(false);
     }
   };
 
   const loadSnippet = async (snippetId: string) => {
+    if (!confirmReplace()) return;
     if (!user) {
       return;
     }
@@ -1650,12 +1547,19 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
     try {
       const snippet = await getSnippetById(snippetId, user.id);
       stopPlayback();
+      setSavedDocument({
+        code: snippet.code,
+        title: snippet.title,
+        language: snippet.language,
+      });
       setLanguage(snippet.language);
       setCurrentSnippetId(snippet.id);
       setTitle(snippet.title);
       setCode(snippet.code);
       setDesktopFilePath(null);
       setDesktopFileName(null);
+      documentGeneration.current += 1;
+      setExecutedDocument(null);
       setTrace(createEmptyTrace(snippet.language));
       setCurrentStepIndex(0);
       setNotice({
@@ -1683,10 +1587,17 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
     }
   };
 
-  const loadLinkedSnippet = useEffectEvent((id: string) => { void loadSnippet(id); });
+  const loadLinkedSnippet = useEffectEvent((id: string) => {
+    void loadSnippet(id);
+  });
   useEffect(() => {
     const id = new URLSearchParams(location.search).get("snippet");
-    if (user?.id && id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) loadLinkedSnippet(id);
+    if (
+      user?.id &&
+      id &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    )
+      loadLinkedSnippet(id);
   }, [location.search, user?.id]);
 
   const deleteSnippet = async (snippetId: string, snippetTitle: string) => {
@@ -1717,6 +1628,11 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
   };
 
   const handleLanguageChange = (nextLanguage: SupportedLanguage) => {
+    if (nextLanguage === language || !confirmReplace()) return;
+    setSavedDocument({
+      ...LANGUAGE_PRESETS[nextLanguage],
+      language: nextLanguage,
+    });
     stopPlayback();
     setIsPlaying(false);
     setLanguage(nextLanguage);
@@ -1724,13 +1640,12 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
     setCode(LANGUAGE_PRESETS[nextLanguage].code);
     setDesktopFilePath(null);
     setDesktopFileName(null);
+    documentGeneration.current += 1;
+    setExecutedDocument(null);
     setTrace(createEmptyTrace(nextLanguage));
     setCurrentStepIndex(0);
     setCurrentSnippetId(null);
-    setNotice({
-      tone: "success",
-      message: `Switched to ${languageLabels[nextLanguage]} mode.`,
-    });
+
     if (user?.id) {
       void trackUserActivitySafe({
         userId: user.id,
@@ -1744,6 +1659,7 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
   };
 
   const handleLogout = async () => {
+    if (!confirmReplace()) return;
     try {
       await logout();
       onGlobalNotice?.({
@@ -1757,13 +1673,6 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
         message: error instanceof Error ? error.message : "Unable to log out.",
       });
     }
-  };
-
-  const scrollToSection = (section: SectionKey, tab: WorkspaceTab) => {
-    setIsHelpOpen(false);
-    setIsFeedbackOpen(false);
-    setActiveWorkspaceTab(tab);
-    setActiveRailSection(section);
   };
 
   const openHelpPanel = () => {
@@ -1783,23 +1692,23 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
 
   const jumpToPlaybackIndex = (
     nextIndex: number,
-    tab: WorkspaceTab = "visualizer",
-    section: SectionKey = "flow",
+    _tab: WorkspaceTab = "visualizer",
+    _section: SectionKey = "flow",
   ) => {
+    if (isTraceStale || isExecuting) return;
     closeWorkspacePanels();
     stopPlayback();
-    setActiveWorkspaceTab(tab);
-    setActiveRailSection(section);
     centerNextRevealRef.current = true;
-    startTransition(() => {
-      setCurrentStepIndex(
-        Math.max(0, Math.min(nextIndex, Math.max(playbackFrames.length - 1, 0))),
-      );
-    });
+    // Keep the controlled range input in the same urgent update as its pointer
+    // or keyboard event. Deferring it lets React restore an obsolete value
+    // between consecutive arrow presses or drag events.
+    setCurrentStepIndex(
+      Math.max(0, Math.min(nextIndex, Math.max(playbackFrames.length - 1, 0))),
+    );
   };
 
   const handlePrevious = () => {
-    if (playbackFrames.length === 0) {
+    if (playbackFrames.length === 0 || isTraceStale || isExecuting) {
       return;
     }
 
@@ -1807,7 +1716,7 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
   };
 
   const handleNext = () => {
-    if (playbackFrames.length === 0) {
+    if (playbackFrames.length === 0 || isTraceStale || isExecuting) {
       return;
     }
 
@@ -1827,19 +1736,16 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
   };
 
   const handleRestart = () => {
-    if (playbackFrames.length === 0) return;
+    if (playbackFrames.length === 0 || isTraceStale || isExecuting) return;
     jumpToPlaybackIndex(0, "visualizer", "flow");
-    setNotice({ tone: "success", message: "Playback restarted from the first captured frame." });
   };
 
   const handleTogglePlayback = () => {
-    if (playbackFrames.length === 0) {
+    if (playbackFrames.length === 0 || isTraceStale || isExecuting) {
       return;
     }
 
     closeWorkspacePanels();
-    setActiveWorkspaceTab("visualizer");
-    setActiveRailSection("flow");
     centerNextRevealRef.current = true;
 
     if (!isPlaying && currentStepIndex >= playbackFrames.length - 1) {
@@ -1873,30 +1779,15 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
     togglePlayback();
   };
 
-  const loadStarterExample = () => {
-    stopPlayback();
-    setTitle(LANGUAGE_PRESETS[language].title);
-    setCode(LANGUAGE_PRESETS[language].code);
-    setDesktopFilePath(null);
-    setDesktopFileName(null);
-    setTrace(createEmptyTrace(language));
-    setCurrentStepIndex(0);
-    setCurrentSnippetId(null);
-    setActiveWorkspaceTab("explorer");
-    setActiveRailSection("guide");
-    setNotice({
-      tone: "success",
-      message: `Loaded a beginner-friendly ${languageLabels[language]} example.`,
-    });
-  };
-
-  const focusEditorForPaste = () => {
-    editorRef.current?.focus();
-    setNotice({
-      tone: "success",
-      message: "Paste your code into the editor, then press Run to see each line execute.",
-    });
-  };
+  const editorShortcut = useEffectEvent(
+    (action: "run" | "save" | "next" | "previous") => {
+      if (action === "run") void runCode();
+      else if (action === "save")
+        void (isDesktop ? saveDesktopFile() : saveCode());
+      else if (action === "next") handleNext();
+      else handlePrevious();
+    },
+  );
 
   const handleExport = () => {
     const payload = {
@@ -1965,7 +1856,7 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
         userId: user?.id ?? null,
         context: {
           appVersion: isDesktop
-            ? window.electronAPI?.env.version ?? "1.0.7"
+            ? (window.electronAPI?.env.version ?? "1.0.7")
             : "web-preview",
           currentLine: activeLineNumber,
           environment: isDesktop ? "desktop" : "web",
@@ -2009,11 +1900,10 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
       if (isHelpOpen || isFeedbackOpen) {
         return;
       }
+      if ((event.target as HTMLElement | null)?.closest('[role="dialog"]'))
+        return;
 
-      if (
-        (event.ctrlKey || event.metaKey) &&
-        event.key.toLowerCase() === "s"
-      ) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
         if (isDesktop) {
           void saveDesktopFile();
@@ -2023,6 +1913,16 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
         return;
       }
 
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        event.preventDefault();
+        void runCode();
+        return;
+      }
+      if (event.key === "F8") {
+        event.preventDefault();
+        event.shiftKey ? handlePrevious() : handleNext();
+        return;
+      }
       if (isTypingTarget(event.target)) {
         return;
       }
@@ -2074,125 +1974,25 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
     saveCode,
     saveDesktopFile,
   ]);
-
-  const primaryStatus = activeStep?.description ?? LANGUAGE_PRESETS[language].headline;
-  const secondaryStatus =
-    activeStep?.explanation ??
-    (playbackFrames.length === 0
-      ? LANGUAGE_PRESETS[language].description
-      : "Use the timeline to move through the captured execution state.");
-  const activeSidebarLabel =
-    railItems.find((item) => item.section === activeRailSection)?.label ?? "Explorer";
-  const installedRuntimeCount = runtimeHealth.runtimeManager?.installedCount ?? 0;
-  const totalRuntimeCount = runtimeHealth.runtimeManager?.items.length ?? 5;
-  const missingRuntimeCount =
-    runtimeHealth.runtimeManager?.missingCount ??
-    Math.max(0, totalRuntimeCount - installedRuntimeCount);
-  const runStateLabel = isExecuting
-    ? "Execution running"
-    : trace.status === "compile_error"
-      ? "Compilation failed"
-      : trace.status === "runtime_missing"
-        ? "Required runtime missing"
-      : trace.status === "runtime_error"
-        ? "Runtime failed"
-        : trace.status === "memory_limit"
-          ? "Memory limit exceeded"
-          : trace.status === "trace_failure"
-            ? "Trace generation failed"
-        : trace.status === "timed_out"
-          ? "Execution timed out"
-          : playbackFrames.length > 0 || trace.outputLines.length > 0
-            ? "Trace captured"
-            : "Workbench idle";
-  const runStateDetail = isExecuting
-    ? "Compiling and running with locally installed tools."
-    : (trace.traceSummary.error ||
-      trace.diagnostics[0]?.summary) ??
-      (trace.error
-        ? trace.error
-        : trace.traceSummary.message && trace.traceSummary.status !== "empty"
-          ? trace.traceSummary.message
-        : playbackFrames.length > 0
-          ? `${playbackFrames.length} timeline frames ready for playback.`
-          : "Choose a language, edit code, and capture a fresh execution trace.");
-  const featuredOutput = consoleOutput.slice(-5);
-  const historyPreview = history.slice(0, 5);
-  const accountInitial = user?.email?.slice(0, 1).toUpperCase() ?? "G";
-  const conciseVariables = trackedVariables.slice(0, 8);
-  const compactFlowSteps = flowWindow.slice(0, 4);
-  const changedArrayItems = primaryArray?.items.filter((item) => item.changed).slice(0, 6) ?? [];
-  const insightMode =
-    activeRailSection === "library"
-      ? "history"
-      : activeRailSection === "account"
-        ? "settings"
-      : activeRailSection === "flow"
-        ? "visualizer"
-        : "learning";
-  const footerExecutionTone: FooterTone = isExecuting
-    ? "info"
-    : trace.status === "completed"
-      ? "success"
-    : trace.status === "compile_error"
-      ? "warning"
-      : trace.status === "runtime_missing" ||
-          trace.status === "runtime_error" ||
-          trace.status === "memory_limit" ||
-          trace.status === "trace_failure" ||
-          trace.status === "timed_out" ||
-          trace.status === "internal_error"
-        ? "error"
-        : "neutral";
-  const footerExecutionLabel = isExecuting
-    ? `Running ${languageLabels[language]}...`
-    : trace.status === "compile_error"
-      ? `${languageLabels[language]} Compile Error`
-      : trace.status === "runtime_missing"
-        ? "Runtime Missing"
-      : trace.status === "runtime_error"
-        ? `${languageLabels[language]} Runtime Error`
-        : trace.status === "memory_limit"
-          ? `${languageLabels[language]} Memory Limit`
-          : trace.status === "trace_failure"
-            ? `${languageLabels[language]} Trace Failure`
-        : trace.status === "timed_out"
-          ? `${languageLabels[language]} Timed Out`
-          : trace.status === "internal_error"
-            ? "Execution Error"
-            : "Ready";
+  const runtimeIds: Record<SupportedLanguage, string> = {
+    javascript: "nodejs",
+    python: "python",
+    c: "gcc",
+    cpp: "gpp",
+    java: "java",
+  };
+  const selectedRuntime = runtimeHealth.runtimeManager?.items.find(
+    (item) => item.id === runtimeIds[language],
+  );
   const runtimeLabel =
-    runtimeHealth.connection === "offline"
-      ? "Runtime Offline"
-      : runtimeHealth.connection === "checking"
-        ? "Checking Runtimes"
-        : missingRuntimeCount > 0
-          ? `Missing ${missingRuntimeCount}/${totalRuntimeCount} Runtimes`
-          : `Local Runtime ${installedRuntimeCount}/${totalRuntimeCount}`;
-  const runtimeTone: FooterTone =
-    runtimeHealth.connection === "offline"
-      ? "error"
-      : runtimeHealth.connection === "checking"
-        ? "info"
-        : missingRuntimeCount > 0
-          ? "warning"
-          : "success";
-  const runtimeIcon =
-    runtimeHealth.connection === "offline"
-      ? "cloud_off"
-      : runtimeHealth.connection === "checking"
-        ? "hourglass_top"
-        : missingRuntimeCount > 0
-          ? "warning"
-          : "terminal";
-  const footerExecutionTime = isExecuting
-    ? `${Math.max(0, executionElapsedMs)}ms`
-    : formatDuration(trace.executionTime);
-  const footerMemoryUsage = formatMemoryUsage(trace.metrics.peakMemoryKb);
-  const footerCurrentLine = activeLineNumber ? `Line ${activeLineNumber}` : "Line --";
-  const appVersionLabel = isDesktop
-    ? `v${updateState.currentVersion || window.electronAPI?.env.version || "1.0.7"}`
-    : "Web Preview";
+    runtimeHealth.connection === "checking"
+      ? "Checking runtimes"
+      : runtimeHealth.connection === "offline"
+        ? "Runtime offline"
+        : selectedRuntime
+          ? languageLabels[language] +
+            (selectedRuntime.installed ? " ready" : " unavailable")
+          : "Backend online";
   const isCheckingForUpdates = updateState.status === "checking";
   const isDownloadingUpdate = updateState.status === "downloading";
   const updateStatusTone =
@@ -2204,632 +2004,406 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
           ? "text-[var(--cs-primary-soft)]"
           : "text-[var(--cs-text-muted)]";
 
-  return (
-    <main className="min-h-screen bg-[var(--cs-bg)] text-[var(--cs-text)]">
-      <header className="sticky top-0 z-50 border-b border-[var(--cs-border)] bg-[var(--cs-surface)] backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1900px] items-center justify-between gap-4 px-3 py-3 sm:px-4 lg:px-6">
-          <div className="flex min-w-0 items-center gap-3 lg:gap-6">
-            <button
-              type="button"
-              onClick={() => setIsSidebarCollapsed((current) => !current)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] text-[var(--cs-text-muted)] transition hover:border-[var(--cs-border-strong)] hover:text-[var(--cs-text)]"
-              aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            >
-              <span className="material-symbols-outlined text-[18px]">
-                {isSidebarCollapsed ? "right_panel_open" : "left_panel_close"}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection("guide", "explorer")}
-              className="min-w-0 text-left"
-            >
-              <CodeSightLogo compact />
-            </button>
-
-            <div className="hidden items-center gap-1 rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-1 md:flex">
-              <button
-                type="button"
-                onClick={() => scrollToSection("guide", "explorer")}
-                className={clsx(
-                  "rounded-lg px-3 py-1.5 text-sm transition",
-                  activeRailSection === "guide" || activeRailSection === "flow"
-                    ? "bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)]"
-                    : "text-[var(--cs-text-muted)] hover:text-[var(--cs-text)]",
-                )}
-              >
-                Workbench
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection("library", "explorer")}
-                className={clsx(
-                  "rounded-lg px-3 py-1.5 text-sm transition",
-                  activeRailSection === "library"
-                    ? "bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)]"
-                    : "text-[var(--cs-text-muted)] hover:text-[var(--cs-text)]",
-                )}
-              >
-                History
-              </button>
-            </div>
+  const studioExamples: StudioExample[] = Object.entries(LANGUAGE_PRESETS).map(
+    ([id, preset]) => ({
+      id,
+      title: preset.title,
+      language: id as SupportedLanguage,
+      code: preset.code,
+      description: preset.description,
+      concept: "Variables, loops & functions",
+      difficulty: "Beginner",
+    }),
+  );
+  studioExamples.push({
+    id: "factorial",
+    title: "Factorial recursion",
+    language: "javascript",
+    code: FACTORIAL_CODE,
+    description: "Follow the calls down and the values back up.",
+    concept: "Recursion & return values",
+    difficulty: "Intermediate",
+  });
+  const openExample = (example: StudioExample) => {
+    if (!confirmReplace()) return;
+    setSavedDocument({
+      code: example.code,
+      title: example.title,
+      language: example.language,
+    });
+    applyEditorDocument({
+      nextLanguage: example.language,
+      nextTitle: example.title,
+      nextCode: example.code,
+      nextFilePath: null,
+      nextFileName: null,
+    });
+  };
+  const openHistory = (record: ExecutionHistoryRecord) => {
+    if (record.userId !== user?.id || !confirmReplace()) return;
+    const doc = record.codeSnippet;
+    setSavedDocument({
+      code: doc.code,
+      title: doc.title,
+      language: doc.language,
+    });
+    applyEditorDocument({
+      nextLanguage: doc.language,
+      nextTitle: doc.title,
+      nextCode: doc.code,
+      nextFilePath: null,
+      nextFileName: null,
+    });
+  };
+  const accountContent = (
+    <section ref={accountSectionRef} className="space-y-4">
+      {isDesktop ? (
+        <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4">
+          <div className="text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">
+            Local workspace
           </div>
-
-          <div className="flex items-center gap-2">
-            {/* Language selector — compact, no label */}
-            <select
-              aria-label="Programming language"
-              value={language}
-              onChange={(event) => handleLanguageChange(event.target.value as SupportedLanguage)}
-              className="hidden h-9 rounded-lg border border-[var(--cs-border)] bg-[var(--cs-elevated)] px-2 text-sm text-[var(--cs-text-muted)] outline-none transition hover:border-[var(--cs-border-strong)] hover:text-[var(--cs-text)] md:block"
-            >
-              {Object.entries(languageLabels).map(([value, label]) => (
-                <option key={value} value={value} className="bg-[var(--cs-bg)]">
-                  {label}
-                </option>
-              ))}
-            </select>
-
+          <div className="mt-2 text-sm leading-6 text-[var(--cs-text-muted)]">
+            {desktopFilePath ?? "No local file selected yet."}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => { void saveCode(); }}
-              disabled={isSaving}
-              className="cs-button h-9 rounded-lg px-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+              onClick={() => {
+                void saveDesktopSnippet();
+              }}
+              disabled={isManagingDesktopFiles}
+              className="cs-button rounded-xl px-3 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isSaving ? "Saving…" : "Save"}
+              Save local snippet
             </button>
-
             <button
               type="button"
-              onClick={() => { void runCode(); }}
-              disabled={isExecuting}
-              className="cs-button cs-button-primary h-9 rounded-lg px-4 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+              onClick={() => {
+                void openLocalDesktopSnippet();
+              }}
+              disabled={isManagingDesktopFiles}
+              className="cs-button rounded-xl px-3 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <span className="material-symbols-outlined text-[16px]">play_arrow</span>
-              {isExecuting ? "Running…" : "Run trace"}
-            </button>
-
-            <ThemeSwitcher />
-            {/* Account avatar */}
-            <button
-              type="button"
-              onClick={() => scrollToSection("account", "explorer")}
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--cs-border)] bg-[var(--cs-elevated)] text-sm font-semibold text-[var(--cs-text)] transition hover:border-[var(--cs-border-strong)]"
-            >
-              {accountInitial}
+              Open local snippet
             </button>
           </div>
         </div>
-      </header>
+      ) : null}
 
-      <div className="cs-page-content mx-auto max-w-[1900px] px-3 pb-24 pt-4 sm:px-4 lg:px-6">
-        <div
-          className={clsx(
-            "grid gap-4",
-            playbackFrames.length > 0
-              ? "xl:grid-cols-[auto,minmax(0,1fr),clamp(25rem,31vw,36rem)]"
-              : "xl:grid-cols-[auto,minmax(0,1fr),clamp(22rem,26vw,29rem)]",
-          )}
+      {isDesktop ? (
+        <RuntimeManagerPanel
+          runtimeManager={runtimeHealth.runtimeManager}
+          isLoading={
+            runtimeHealth.connection === "checking" ||
+            isRefreshingRuntimeManager
+          }
+          onRefresh={() => {
+            void refreshRuntimeManager();
+          }}
+        />
+      ) : null}
+
+      {isDesktop ? (
+        <div className="rounded-xl border border-[var(--cs-border-strong)] bg-[var(--cs-surface)] p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">
+                Updates
+              </div>
+              <div className="mt-2 text-lg font-semibold text-[var(--cs-text)]">
+                Current Version: {updateState.currentVersion}
+              </div>
+            </div>
+            <div className="rounded-full border border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] px-3 py-1 text-xs uppercase tracking-[0.16em] text-[var(--cs-primary-bright)]">
+              GitHub Releases
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-3">
+              <div className="text-[11px] uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">
+                Latest release
+              </div>
+              <div className="mt-2 text-sm text-[var(--cs-text)]">
+                {updateState.latestVersion
+                  ? `v${updateState.latestVersion}`
+                  : "No update detected yet"}
+              </div>
+            </div>
+            <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-3">
+              <div className="text-[11px] uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">
+                Last checked
+              </div>
+              <div className="mt-2 text-sm text-[var(--cs-text)]">
+                {updateState.lastCheckedAt
+                  ? formatDate(updateState.lastCheckedAt)
+                  : "Never"}
+              </div>
+            </div>
+          </div>
+
+          <p className={`mt-4 text-sm leading-6 ${updateStatusTone}`}>
+            {updateState.status === "downloading"
+              ? `Downloading update... ${Math.round(updateState.progressPercent)}%`
+              : updateState.message}
+          </p>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                void checkForUpdates();
+              }}
+              disabled={isCheckingForUpdates || isDownloadingUpdate}
+              className="cs-button rounded-xl px-3 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isCheckingForUpdates ? "Checking..." : "Check For Updates"}
+            </button>
+
+            {updateState.status === "available" ? (
+              <button
+                type="button"
+                onClick={() => setIsUpdateModalOpen(true)}
+                className="cs-button rounded-xl px-3"
+              >
+                View Update
+              </button>
+            ) : null}
+
+            {updateState.status === "downloaded" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  void quitAndInstallUpdate();
+                }}
+                className="cs-button rounded-xl px-3"
+              >
+                Restart &amp; Install
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4">
+        <div className="text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">
+          Signed in
+        </div>
+        <div className="mt-2 text-sm text-[var(--cs-text)]">
+          {user?.email ?? "Authenticated user"}
+        </div>
+        {user?.isAdmin ? (
+          <button
+            type="button"
+            onClick={() => {
+              if (confirmReplace()) navigate("/admin");
+            }}
+            className="cs-button mt-3 w-full rounded-lg px-3 text-sm"
+          >
+            Admin dashboard
+          </button>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => {
+            void handleLogout();
+          }}
+          className="cs-button mt-2 rounded-lg px-3 text-sm"
         >
-          <aside
-            className={clsx(
-              "cs-panel cs-panel-strong flex h-fit min-w-0 flex-row gap-2 overflow-x-auto p-2 xl:min-h-[calc(100vh-11rem)] xl:flex-col xl:justify-between xl:overflow-visible",
-              isSidebarCollapsed ? "xl:w-[76px]" : "xl:w-[210px]",
-            )}
-          >
-            <div className="flex min-w-max flex-1 flex-row gap-2 xl:min-w-0 xl:flex-col">
-              {!isSidebarCollapsed ? (
-                <div className="hidden rounded-[1.35rem] border border-[var(--cs-border)] bg-[var(--cs-surface)] p-4 xl:block">
-                  <div className="flex items-center gap-3">
-                    <CodeSightLogo iconOnly compact />
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold text-[var(--cs-text)]">
-                        {title || "Project Alpha"}
-                      </div>
-                      <div className="text-[11px] uppercase tracking-[0.22em] text-[var(--cs-text-subtle)]">
-                        {appVersionLabel}
-                      </div>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={isDesktop ? createNewDesktopFile : loadStarterExample}
-                    className="cs-button mt-4 w-full justify-center rounded-xl px-3"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">account_tree</span>
-                    New workspace
-                  </button>
-                </div>
-              ) : null}
-
-              <div className="flex min-w-max flex-1 flex-row gap-2 xl:min-w-0 xl:flex-col">
-                {railItems.map((item) => {
-                  const isActive = item.href
-                    ? location.pathname.startsWith(item.href)
-                    : activeRailSection === item.section;
-                  const className = clsx(
-                    "flex min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition",
-                    isActive
-                      ? "border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)] shadow-[inset_0_0_0_1px_rgba(114,255,112,0.04)]"
-                      : "border-transparent text-[var(--cs-text-muted)] hover:border-[var(--cs-border)] hover:bg-[var(--cs-elevated)] hover:text-[var(--cs-text)]",
-                    isSidebarCollapsed ? "justify-center xl:px-0" : "",
-                  );
-                  const content = <><span className="material-symbols-outlined text-[18px]">{item.icon}</span>{!isSidebarCollapsed ? <span className="truncate">{item.label}</span> : null}</>;
-
-                  return item.href ? (
-                    <Link key={item.label} to={item.href} className={className} aria-current={isActive ? "page" : undefined}>
-                      {content}
-                    </Link>
-                  ) : (
-                    <button key={item.label} type="button" onClick={() => scrollToSection(item.section, item.tab)} className={className} aria-current={isActive ? "page" : undefined}>
-                      {content}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {!isSidebarCollapsed ? (
-              <div className="hidden border-t border-[var(--cs-border)] pt-3 xl:block">
-                <div className="px-1">
-                  <div className="truncate text-[11px] text-[var(--cs-text-subtle)]">
-                    {desktopFileName ?? languageFiles[language]}
-                  </div>
-                </div>
-                {isDesktop ? (
-                  <div className="mt-2 space-y-1">
-                    <button type="button" onClick={createNewDesktopFile} className="cs-button w-full justify-start rounded-lg px-3 text-sm">
-                      New file
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { void openDesktopFile(); }}
-                      disabled={isManagingDesktopFiles}
-                      className="cs-button w-full justify-start rounded-lg px-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      Open
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { void saveDesktopFile(); }}
-                      disabled={isManagingDesktopFiles}
-                      className="cs-button w-full justify-start rounded-lg px-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      Save file
-                    </button>
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-          </aside>
-
-          <motion.section
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.24, ease: "easeOut" }}
-            className="cs-panel cs-panel-strong flex min-h-[calc(100vh-11rem)] flex-col overflow-hidden rounded-[1.9rem] shadow-[0_24px_70px_rgba(0,0,0,0.45)]"
-          >
-            <div className="border-b border-[var(--cs-border)] bg-[var(--cs-surface)] px-4 py-3 sm:px-5">
-              {/* Title row */}
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <input
-                  value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                  placeholder="Untitled"
-                  className="min-w-0 flex-1 border-none bg-transparent text-base font-semibold tracking-[-0.02em] text-[var(--cs-text)] outline-none placeholder:text-[var(--cs-text-subtle)]"
-                />
-                <div className="flex shrink-0 items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowProgramInput((current) => !current)}
-                    className="flex h-7 items-center gap-1.5 rounded-lg border border-[var(--cs-border)] px-2.5 text-[11px] uppercase tracking-[0.14em] text-[var(--cs-text-subtle)] transition hover:border-[var(--cs-border-strong)] hover:text-[var(--cs-text)]"
-                    title="Toggle stdin input"
-                  >
-                    <span className="material-symbols-outlined text-[13px]">input</span>
-                    <span className="hidden sm:inline">Stdin</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFocusMode((current) => !current);
-                      setNotice({
-                        tone: "success",
-                        message: focusMode ? "Balanced layout restored." : "Learning mode on.",
-                      });
-                    }}
-                    className={clsx(
-                      "flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] uppercase tracking-[0.14em] transition",
-                      focusMode
-                        ? "border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] text-[var(--cs-primary-bright)]"
-                        : "border-[var(--cs-border)] text-[var(--cs-text-subtle)] hover:border-[var(--cs-border-strong)] hover:text-[var(--cs-text)]",
-                    )}
-                    title={focusMode ? "Exit learning mode" : "Enter learning mode"}
-                  >
-                    <span className="material-symbols-outlined text-[13px]">
-                      {focusMode ? "menu_book" : "menu_book"}
-                    </span>
-                    <span className="hidden sm:inline">{focusMode ? "Learning" : "Learn"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setExplanationMode((current) => current === "beginner" ? "developer" : "beginner")}
-                    aria-pressed={explanationMode === "developer"}
-                    className={clsx(
-                      "flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] uppercase tracking-[0.14em] transition",
-                      explanationMode === "developer"
-                        ? "border-[rgba(66,184,232,0.25)] bg-[rgba(66,184,232,0.1)] text-sky-300"
-                        : "border-[var(--cs-border)] text-[var(--cs-text-subtle)] hover:border-[var(--cs-border-strong)] hover:text-[var(--cs-text)]",
-                    )}
-                    title="Switch between beginner explanations and developer runtime details"
-                  >
-                    <span className="material-symbols-outlined text-[13px]">tune</span>
-                    <span className="hidden sm:inline">{explanationMode === "developer" ? "Developer" : "Beginner"}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Compact playback dock */}
-              <PlaybackDock
-                steps={playbackFrames}
-                currentStepIndex={currentStepIndex}
-                activeLine={activeLineNumber ?? undefined}
-                currentFunctionName={currentFunctionName}
-                isPlaying={isPlaying}
-                playbackRate={playbackRate}
-                stepSummary={playbackSummary}
-                onPlaybackRateChange={setPlaybackRate}
-                onStepScrub={(nextIndex) => {
-                  jumpToPlaybackIndex(nextIndex, "visualizer", "flow");
-                }}
-                onPrevious={handlePrevious}
-                onNext={handleNext}
-                onFirst={handleFirst}
-                onLast={handleLast}
-                onRestart={handleRestart}
-                onTogglePlayback={handleTogglePlayback}
-                onPausePlayback={stopPlayback}
-              />
-
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[11px] text-[var(--cs-text-subtle)]" aria-live="polite">
-                <span className="font-mono text-[var(--cs-primary-bright)]">{playbackFrames.length > 0 ? `Step ${currentStepIndex + 1} of ${playbackFrames.length}` : "Timeline idle"}</span>
-                <span>{activeLineNumber ? `Line ${activeLineNumber}` : "No source line"}</span>
-                <span>{currentFunctionName || "global scope"}</span>
-                <span>{explanationMode === "developer" ? "Developer detail" : "Beginner guidance"}</span>
-              </div>
-
-              {/* Single-line status — replaces the badge strip */}
-              {runStateDetail ? (
-                <p className="mt-2 truncate text-xs text-[var(--cs-text-subtle)]">
-                  {runStateDetail}
-                </p>
-              ) : null}
-            </div>
-
-            {showProgramInput ? (
-              <div className="border-b border-[var(--cs-border)] px-4 py-4 sm:px-5">
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <div className="text-sm text-[var(--cs-text-muted)]">
-                    Add stdin for programs that use `input()`, `scanf`, `cin`, or `Scanner`.
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setProgramInput("")}
-                    className="text-xs uppercase tracking-[0.16em] text-[var(--cs-text-subtle)] transition hover:text-[var(--cs-text)]"
-                  >
-                    Clear
-                  </button>
-                </div>
-                <textarea
-                  value={programInput}
-                  onChange={(event) => setProgramInput(event.target.value)}
-                  placeholder={"Example:\n5\n10 20 30 40 50"}
-                  className="cs-input h-24 resize-y rounded-xl font-mono text-sm"
-                />
-              </div>
-            ) : null}
-
-            <div className="relative flex-1 overflow-hidden bg-[var(--cs-surface)]">
-              <Editor
-                height="100%"
-                defaultLanguage={monacoLanguageMap[language]}
-                language={monacoLanguageMap[language]}
-                value={code}
-                onChange={(value) => setCode(value ?? "")}
-                onMount={handleEditorMount}
-                theme={monacoThemeMap[themeMode]}
-                options={{
-                  fontFamily: "'Cascadia Code', Consolas, 'JetBrains Mono', monospace",
-                  fontSize: 15,
-                  minimap: { enabled: true, scale: 1, showSlider: "mouseover" },
-                  scrollBeyondLastLine: false,
-                  lineNumbersMinChars: 4,
-                  padding: { top: 18, bottom: 18 },
-                  roundedSelection: false,
-                  wordWrap: "on",
-                  overviewRulerBorder: false,
-                  renderLineHighlight: "all",
-                  smoothScrolling: true,
-                  cursorBlinking: "smooth",
-                  cursorSmoothCaretAnimation: "on",
-                  renderWhitespace: "selection",
-                  bracketPairColorization: { enabled: true },
-                }}
-              />
-              <div className="editor-focus-overlay" aria-hidden="true" />
-            </div>
-          </motion.section>
-
-          <motion.aside
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.24, delay: 0.04, ease: "easeOut" }}
-            className={clsx(
-              insightMode === "history" || insightMode === "settings"
-                ? "cs-panel cs-panel-strong min-h-[28rem] overflow-hidden"
-                : "min-h-[28rem]",
-              focusMode && insightMode !== "settings" ? "opacity-90" : "",
-            )}
-          >
-            {insightMode === "history" || insightMode === "settings" ? (
-              <>
-                <div className="border-b border-[var(--cs-border)] px-4 py-4">
-                  <div className="text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">
-                    {activeSidebarLabel}
-                  </div>
-                  <h2 className="mt-2 text-lg font-semibold text-[var(--cs-text)]">
-                    {insightMode === "history" ? "Saved work" : "Workspace settings"}
-                  </h2>
-                  <p className="mt-1 text-sm leading-6 text-[var(--cs-text-muted)]">
-                    {insightMode === "history"
-                      ? "Open past snippets and recent runs without leaving the editor."
-                      : "Manage your account and sync preferences."}
-                  </p>
-                </div>
-
-                <div className="workbench-scrollbar h-[calc(100%-96px)] overflow-y-auto p-4">
-                  {insightMode === "history" ? (
-                <section ref={librarySectionRef} className="space-y-3">
-                  {snippets.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4 text-sm text-[var(--cs-text-muted)]">
-                      Sign in and save a snippet to build a reusable history.
-                    </div>
-                  ) : (
-                    snippets.slice(0, 5).map((snippet) => (
-                      <div
-                        key={snippet.id}
-                        className={clsx(
-                          "rounded-xl border px-4 py-3 transition",
-                          currentSnippetId === snippet.id
-                            ? "border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)]"
-                            : "border-[var(--cs-border)] bg-[var(--cs-elevated)] hover:border-[var(--cs-border-strong)]",
-                        )}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void loadSnippet(snippet.id);
-                          }}
-                          className="w-full text-left"
-                        >
-                          <div className="truncate text-sm font-medium text-[var(--cs-text)]">{snippet.title}</div>
-                          <div className="mt-1 text-xs text-[var(--cs-text-subtle)]">{formatDate(snippet.createdAt)}</div>
-                          <div className="mt-3 flex items-center gap-2 text-xs text-[var(--cs-text-muted)]">
-                            <span>{snippet.language}</span>
-                            <span>•</span>
-                            <span>{snippet.executionCount ?? 0} runs</span>
-                          </div>
-                        </button>
-                      </div>
-                    ))
-                  )}
-
-                  {historyPreview.length > 0 ? (
-                    <div className="pt-3">
-                      <div className="mb-2 text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">
-                        Recent output
-                      </div>
-                      <div className="space-y-2">
-                        {historyPreview.map((entry) => (
-                          <div key={entry.id} className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-3">
-                            <div className="text-sm text-[var(--cs-text)]">{entry.codeSnippet.title}</div>
-                            <div className="mt-1 text-xs text-[var(--cs-text-subtle)]">{formatDate(entry.createdAt)}</div>
-                            <p className="mt-2 max-h-12 overflow-hidden font-mono text-xs leading-5 text-[var(--cs-text-muted)]">
-                              {entry.output || "No console output captured."}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-                </section>
-              ) : (
-                <section ref={accountSectionRef} className="space-y-4">
-                  {isDesktop ? (
-                    <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4">
-                      <div className="text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">Local workspace</div>
-                      <div className="mt-2 text-sm leading-6 text-[var(--cs-text-muted)]">
-                        {desktopFilePath ?? "No local file selected yet."}
-                      </div>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void saveDesktopSnippet();
-                          }}
-                          disabled={isManagingDesktopFiles}
-                          className="cs-button rounded-xl px-3 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          Save local snippet
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void openLocalDesktopSnippet();
-                          }}
-                          disabled={isManagingDesktopFiles}
-                          className="cs-button rounded-xl px-3 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          Open local snippet
-                        </button>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {isDesktop ? (
-                    <RuntimeManagerPanel
-                      runtimeManager={runtimeHealth.runtimeManager}
-                      isLoading={
-                        runtimeHealth.connection === "checking" ||
-                        isRefreshingRuntimeManager
-                      }
-                      onRefresh={() => {
-                        void refreshRuntimeManager();
-                      }}
-                    />
-                  ) : null}
-
-                  {isDesktop ? (
-                    <div className="rounded-xl border border-[var(--cs-border-strong)] bg-[var(--cs-surface)] p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <div className="text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">Updates</div>
-                          <div className="mt-2 text-lg font-semibold text-[var(--cs-text)]">
-                            Current Version: {updateState.currentVersion}
-                          </div>
-                        </div>
-                        <div className="rounded-full border border-[var(--cs-border-strong)] bg-[var(--cs-primary-soft)] px-3 py-1 text-xs uppercase tracking-[0.16em] text-[var(--cs-primary-bright)]">
-                          GitHub Releases
-                        </div>
-                      </div>
-
-                      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                        <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-3">
-                          <div className="text-[11px] uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">Latest release</div>
-                          <div className="mt-2 text-sm text-[var(--cs-text)]">
-                            {updateState.latestVersion
-                              ? `v${updateState.latestVersion}`
-                              : "No update detected yet"}
-                          </div>
-                        </div>
-                        <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-3">
-                          <div className="text-[11px] uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">Last checked</div>
-                          <div className="mt-2 text-sm text-[var(--cs-text)]">
-                            {updateState.lastCheckedAt
-                              ? formatDate(updateState.lastCheckedAt)
-                              : "Never"}
-                          </div>
-                        </div>
-                      </div>
-
-                      <p className={`mt-4 text-sm leading-6 ${updateStatusTone}`}>
-                        {updateState.status === "downloading"
-                          ? `Downloading update... ${Math.round(updateState.progressPercent)}%`
-                          : updateState.message}
-                      </p>
-
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void checkForUpdates();
-                          }}
-                          disabled={isCheckingForUpdates || isDownloadingUpdate}
-                          className="cs-button rounded-xl px-3 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {isCheckingForUpdates ? "Checking..." : "Check For Updates"}
-                        </button>
-
-                        {updateState.status === "available" ? (
-                          <button
-                            type="button"
-                            onClick={() => setIsUpdateModalOpen(true)}
-                            className="cs-button rounded-xl px-3"
-                          >
-                            View Update
-                          </button>
-                        ) : null}
-
-                        {updateState.status === "downloaded" ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              void quitAndInstallUpdate();
-                            }}
-                            className="cs-button rounded-xl px-3"
-                          >
-                            Restart &amp; Install
-                          </button>
-                        ) : null}
-                      </div>
-                    </div>
-                  ) : null}
-
-                  <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-4">
-                    <div className="text-xs uppercase tracking-[0.18em] text-[var(--cs-text-subtle)]">Signed in</div>
-                    <div className="mt-2 text-sm text-[var(--cs-text)]">{user?.email ?? "Authenticated user"}</div>
-                    {user?.isAdmin ? (
-                      <button
-                        type="button"
-                        onClick={() => { window.location.hash = "#/admin"; }}
-                        className="cs-button mt-3 w-full rounded-lg px-3 text-sm"
-                      >
-                        Admin dashboard
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={() => { void handleLogout(); }}
-                      className="cs-button mt-2 rounded-lg px-3 text-sm"
-                    >
-                      Log out
-                    </button>
-                  </div>
-
-                  {/* Help & Feedback — moved from sidebar rail */}
-                  <div className="space-y-1 rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-2">
-                    <button
-                      type="button"
-                      onClick={openHelpPanel}
-                      aria-haspopup="dialog"
-                      aria-expanded={isHelpOpen}
-                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-[var(--cs-text-muted)] transition hover:bg-[var(--cs-elevated)] hover:text-[var(--cs-text)]"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">help_outline</span>
-                      Help &amp; docs
-                    </button>
-                    <button
-                      type="button"
-                      onClick={openFeedbackPanel}
-                      aria-haspopup="dialog"
-                      aria-expanded={isFeedbackOpen}
-                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-[var(--cs-text-muted)] transition hover:bg-[var(--cs-elevated)] hover:text-[var(--cs-text)]"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">chat_bubble_outline</span>
-                      Send feedback
-                    </button>
-                  </div>
-                </section>
-              )}
-                </div>
-              </>
-            ) : (
-              <ExecutionVisualizer
-                trace={trace}
-                frame={classroomFrame}
-                isExecuting={isExecuting}
-                focusMode={focusMode || isPlaying}
-                explanationMode={explanationMode}
-                onDiagnosticSelect={(diagnostic) => {
-                  focusDiagnostic(diagnostic);
-                  setActiveWorkspaceTab("visualizer");
-                  setActiveRailSection("flow");
-                }}
-              />
-            )}
-          </motion.aside>
-        </div>
+          Log out
+        </button>
       </div>
 
+      {/* Help & Feedback — moved from sidebar rail */}
+      <div className="space-y-1 rounded-xl border border-[var(--cs-border)] bg-[var(--cs-elevated)] p-2">
+        <button
+          type="button"
+          onClick={openHelpPanel}
+          aria-haspopup="dialog"
+          aria-expanded={isHelpOpen}
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-[var(--cs-text-muted)] transition hover:bg-[var(--cs-elevated)] hover:text-[var(--cs-text)]"
+        >
+          <span className="material-symbols-outlined text-[16px]">
+            help_outline
+          </span>
+          Help &amp; docs
+        </button>
+        <button
+          type="button"
+          onClick={openFeedbackPanel}
+          aria-haspopup="dialog"
+          aria-expanded={isFeedbackOpen}
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-[var(--cs-text-muted)] transition hover:bg-[var(--cs-elevated)] hover:text-[var(--cs-text)]"
+        >
+          <span className="material-symbols-outlined text-[16px]">
+            chat_bubble_outline
+          </span>
+          Send feedback
+        </button>
+      </div>
+    </section>
+  );
+  return (
+    <>
+      <PlaygroundShell
+        userId={user?.id ?? "guest"}
+        title={title}
+        filename={desktopFileName ?? languageFiles[language]}
+        language={language}
+        dirty={isDirty}
+        currentId={currentSnippetId}
+        onTitle={setTitle}
+        onLanguage={handleLanguageChange}
+        trace={trace}
+        frame={classroomFrame}
+        steps={playbackFrames}
+        index={currentStepIndex}
+        running={isExecuting}
+        saving={isSaving}
+        stale={isTraceStale}
+        status={
+          isExecuting
+            ? "Running program?"
+            : isPlaying
+              ? "Playing trace"
+              : trace.error
+                ? "Execution error"
+                : playbackFrames.length
+                  ? currentStepIndex === playbackFrames.length - 1
+                    ? "Completed"
+                    : "Trace ready"
+                  : "Ready"
+        }
+        runtime={runtimeLabel}
+        playback={{
+          count: playbackFrames.length,
+          index: currentStepIndex,
+          playing: isPlaying,
+          disabled: isTraceStale || isExecuting,
+          rate: playbackRate,
+          onFirst: handleFirst,
+          onLast: handleLast,
+          onPrevious: handlePrevious,
+          onNext: handleNext,
+          onPlay: handleTogglePlayback,
+          onReset: handleRestart,
+          onScrub: (index) => {
+            if (!isTraceStale && !isExecuting) jumpToPlaybackIndex(index);
+          },
+          onRate: setPlaybackRate,
+        }}
+        stdin={programInput}
+        onInput={setProgramInput}
+        onRun={() => void runCode()}
+        onSave={() => void (isDesktop ? saveDesktopFile() : saveCode())}
+        onNew={() => {
+          if (!confirmReplace()) return;
+          setSavedDocument({ code: "", title: "Untitled", language });
+          applyEditorDocument({
+            nextLanguage: language,
+            nextTitle: "Untitled",
+            nextCode: "",
+            nextFilePath: null,
+            nextFileName: null,
+          });
+        }}
+        onClearTrace={() => {
+          stopPlayback();
+          documentGeneration.current += 1;
+          setExecutedDocument(null);
+          setTrace(createEmptyTrace(language));
+          documentGeneration.current += 1;
+          setExecutedDocument(null);
+          setCurrentStepIndex(0);
+        }}
+        onExample={openExample}
+        onDiagnostic={focusDiagnostic}
+        snippets={snippets}
+        history={history}
+        examples={studioExamples}
+        refreshing={isRefreshing}
+        onOpen={(id) => void loadSnippet(id)}
+        onDelete={(id, name) => {
+          if (
+            window.confirm('Delete "' + name + '" from your saved workspaces?')
+          )
+            void deleteSnippet(id, name);
+        }}
+        onHistory={openHistory}
+        onRefresh={() => void refreshWorkspaceData()}
+        accountContent={accountContent}
+        menuActions={[
+          { id: "help", label: "Help & documentation", action: openHelpPanel },
+          { id: "feedback", label: "Send feedback", action: openFeedbackPanel },
+          {
+            id: "export",
+            label: "Export execution trace",
+            action: handleExport,
+            disabled: !playbackFrames.length,
+          },
+          ...(isDesktop
+            ? [
+                {
+                  id: "desktop-open",
+                  label: "Open local file",
+                  action: () => void openDesktopFile(),
+                },
+                {
+                  id: "desktop-save",
+                  label: "Save local file",
+                  action: () => void saveDesktopFile(),
+                },
+                ...recentFiles.map((file) => ({
+                  id: file.filePath,
+                  label: "Open recent: " + file.name,
+                  action: () => void openDesktopFile(file.filePath),
+                })),
+              ]
+            : []),
+          {
+            id: "logout",
+            label: "Sign out",
+            action: () => void handleLogout(),
+          },
+        ]}
+        editorRef={editorRef}
+        renderEditor={(preferences) => (
+          <Editor
+            beforeMount={registerStudioThemes}
+            height="100%"
+            defaultLanguage={monacoLanguageMap[language]}
+            language={monacoLanguageMap[language]}
+            value={code}
+            onChange={(value) => setCode(value ?? "")}
+            onMount={handleEditorMount}
+            theme={monacoThemeMap[themeMode]}
+            options={{
+              fontFamily: "'JetBrains Mono', monospace",
+              fontSize: preferences.fontSize,
+              fontLigatures: preferences.ligatures,
+              tabSize: preferences.tabSize,
+              minimap: {
+                enabled: preferences.minimap,
+                scale: 1,
+                showSlider: "mouseover",
+              },
+              lineNumbers: preferences.lineNumbers ? "on" : "off",
+              wordWrap: preferences.wrap ? "on" : "off",
+              automaticLayout: true,
+              scrollBeyondLastLine: false,
+              lineNumbersMinChars: 4,
+              padding: { top: 14, bottom: 14 },
+              roundedSelection: false,
+              overviewRulerBorder: false,
+              renderLineHighlight: "all",
+              smoothScrolling: !matchMedia("(prefers-reduced-motion: reduce)")
+                .matches,
+              cursorBlinking: "blink",
+              bracketPairColorization: { enabled: true },
+            }}
+          />
+        )}
+      />
       <HelpPanel open={isHelpOpen} onClose={closeWorkspacePanels} />
       <FeedbackPanel
         open={isFeedbackOpen}
@@ -2838,24 +2412,7 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
         isSubmitting={isSubmittingFeedback}
         onSubmit={handleFeedbackSubmit}
       />
-      <FooterBar
-        languageLabel={languageLabels[language]}
-        executionStatusLabel={footerExecutionLabel}
-        executionStatusTone={footerExecutionTone}
-        currentLineLabel={footerCurrentLine}
-        frameLabel={
-          playbackFrames.length > 0
-            ? `Frame ${currentStepIndex + 1}/${playbackFrames.length}`
-            : ""
-        }
-        runtimeLabel={runtimeLabel}
-        runtimeTone={runtimeTone}
-        appVersionLabel={appVersionLabel}
-        themeMode={themeMode}
-        onThemeToggle={toggleTheme}
-        onOpenSettings={() => scrollToSection("account", "explorer")}
-      />
-      {isDesktop ? (
+      {isDesktop && (
         <UpdateModal
           open={isUpdateModalOpen}
           onOpenChange={setIsUpdateModalOpen}
@@ -2865,10 +2422,14 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
           onCancelDownload={cancelUpdateDownload}
           onQuitAndInstall={quitAndInstallUpdate}
         />
-      ) : null}
+      )}
       <ToastViewport notice={notice} onDismiss={() => setNotice(null)} />
-    </main>
+    </>
   );
 };
 
-export const HomePage = (props: HomePageProps) => <MotionConfig reducedMotion="user"><HomePageContent {...props} /></MotionConfig>;
+export const HomePage = (props: HomePageProps) => (
+  <MotionConfig reducedMotion="user">
+    <HomePageContent {...props} />
+  </MotionConfig>
+);

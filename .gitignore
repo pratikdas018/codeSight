@@ -12,3 +12,4 @@ artifacts/
 .DS_Store
 electron/dist
 tmp_pkg_snapshot.txt
+debug.log
