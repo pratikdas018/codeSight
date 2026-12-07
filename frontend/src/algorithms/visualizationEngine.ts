@@ -258,6 +258,9 @@ export interface SortingStep {
   variables: Record<string, string>;
   comparisons: number;
   swaps: number;
+  itemIds?: string[];
+  assignments?: number;
+  codeLine?: number;
 }
 
 export const sortingAlgorithms: SortingDefinition[] = [
@@ -269,59 +272,24 @@ export const sortingAlgorithms: SortingDefinition[] = [
 ];
 
 export const generateSortingSteps = (input: number[], algorithm: SortingAlgorithmId): SortingStep[] => {
-  const values = [...input];
-  const steps: SortingStep[] = [];
-  const sorted = new Set<number>();
-  let comparisons = 0;
-  let swaps = 0;
-  const push = (operation: string, explanation: string, technicalExplanation: string, activeIndices: number[], variables: Record<string, string>) => {
-    steps.push({ id: `sort-step-${steps.length}`, values: [...values], operation, explanation, technicalExplanation, activeIndices, sortedIndices: [...sorted].sort((a, b) => a - b), variables, comparisons, swaps });
-  };
-  if (!values.length) { push("Empty input", "Add values to see the sorting process.", "The algorithm returns an empty array without performing comparisons.", [], {}); return steps; }
-
-  if (algorithm === "bubble-sort") {
-    for (let end = values.length - 1; end > 0; end -= 1) {
-      let changed = false;
-      for (let index = 0; index < end; index += 1) {
-        comparisons += 1;
-        if (values[index] > values[index + 1]) {
-          [values[index], values[index + 1]] = [values[index + 1], values[index]]; swaps += 1; changed = true;
-          push("Swap adjacent values", `${values[index]} moves before ${values[index + 1]} because the pair was out of order.`, `swap(values[${index}], values[${index + 1}])`, [index, index + 1], { index: String(index), end: String(end) });
-        } else push("Compare adjacent values", `${values[index]} is already before ${values[index + 1]}.`, `values[${index}] <= values[${index + 1}]`, [index, index + 1], { index: String(index), end: String(end) });
-      }
-      sorted.add(end); push(`Finalize index ${end}`, `The largest remaining value has bubbled to index ${end}.`, `The suffix after index ${end - 1} is sorted.`, [end], { end: String(end) });
-      if (!changed) break;
-    }
-  } else if (algorithm === "selection-sort") {
-    for (let start = 0; start < values.length - 1; start += 1) {
-      let minimum = start;
-      for (let index = start + 1; index < values.length; index += 1) {
-        comparisons += 1; push("Find minimum", `${values[index]} is compared with the current minimum.`, `if (values[${index}] < values[${minimum}]) minimum = ${index}`, [minimum, index], { start: String(start), minimum: String(minimum), index: String(index) });
-        if (values[index] < values[minimum]) minimum = index;
-      }
-      if (minimum !== start) { [values[start], values[minimum]] = [values[minimum], values[start]]; swaps += 1; push("Place minimum", `Move the smallest remaining value into position ${start}.`, `swap(values[${start}], values[${minimum}])`, [start, minimum], { start: String(start), minimum: String(minimum) }); }
-      sorted.add(start);
-    }
-  } else if (algorithm === "insertion-sort") {
-    sorted.add(0);
-    for (let index = 1; index < values.length; index += 1) {
-      const value = values[index]; let cursor = index - 1;
-      while (cursor >= 0) { comparisons += 1; push("Compare with sorted prefix", `${value} is compared with ${values[cursor]} in the sorted prefix.`, `while values[${cursor}] > key`, [cursor, cursor + 1], { cursor: String(cursor), key: String(value) }); if (values[cursor] <= value) break; values[cursor + 1] = values[cursor]; swaps += 1; cursor -= 1; }
-      values[cursor + 1] = value; sorted.add(index); push("Insert into prefix", `Place ${value} into its sorted position.`, `values[${cursor + 1}] = key`, [cursor + 1], { position: String(cursor + 1), key: String(value) });
-    }
-  } else {
-    const merge = (left: number, right: number) => {
-      if (left >= right) return;
-      const middle = Math.floor((left + right) / 2); merge(left, middle); merge(middle + 1, right);
-      const copy = values.slice(left, right + 1); let first = 0; let second = middle - left + 1; let write = left;
-      while (first <= middle - left && second <= right - left) { comparisons += 1; if (copy[first] <= copy[second]) values[write] = copy[first++]; else values[write] = copy[second++]; push("Merge values", `Choose the smaller front value for position ${write}.`, `write values[${write}] from the active half`, [write], { left: String(left), middle: String(middle), right: String(right) }); write += 1; }
-      while (first <= middle - left) values[write++] = copy[first++]; while (second <= right - left) values[write++] = copy[second++];
-      for (let index = left; index <= right; index += 1) sorted.add(index);
-    };
-    const partition = (left: number, right: number): number => { const pivot = values[right]; let store = left; for (let index = left; index < right; index += 1) { comparisons += 1; push("Compare with pivot", `${values[index]} is compared with pivot ${pivot}.`, `values[${index}] < pivot`, [index, right], { left: String(left), right: String(right), pivot: String(pivot) }); if (values[index] < pivot) { [values[index], values[store]] = [values[store], values[index]]; swaps += 1; store += 1; } } [values[store], values[right]] = [values[right], values[store]]; swaps += 1; push("Place pivot", `Place pivot ${pivot} between its smaller and larger values.`, `pivot moves to index ${store}`, [store], { pivot: String(pivot), position: String(store) }); return store; };
-    if (algorithm === "merge-sort") merge(0, values.length - 1); else { const quick = (left: number, right: number) => { if (left >= right) return; const pivot = partition(left, right); quick(left, pivot - 1); quick(pivot + 1, right); }; quick(0, values.length - 1); }
+  if (input.length > 48 || input.some(value => !Number.isFinite(value) || Math.abs(value) > 1e6)) throw new Error('Use at most 48 finite values between -1,000,000 and 1,000,000.');
+  const items = input.map((value, index) => ({ value, id: `item-${index}` }));
+  const steps: SortingStep[] = []; const sorted = new Set<number>();
+  let comparisons = 0, swaps = 0, assignments = 0;
+  const push = (operation: string, explanation: string, activeIndices: number[] = [], variables: Record<string,string> = {}, codeLine = 0) => steps.push({ id: `sort-step-${steps.length}`, values: items.map(item=>item.value), itemIds: items.map(item=>item.id), operation, explanation, technicalExplanation: explanation, activeIndices, sortedIndices: [...sorted], variables, comparisons, swaps, assignments, codeLine });
+  const swap = (a:number,b:number) => { if(a===b)return; [items[a],items[b]]=[items[b],items[a]];swaps++;assignments+=2;push('Swap values',`Move ${items[a].value} to index ${a} and ${items[b].value} to index ${b}.`,[a,b],{first:String(a),second:String(b)},3); };
+  if(!items.length){push('Empty input','The empty collection needs no comparisons.',[],{},0);return steps;}
+  push('Ready',`${items.length} values are ready. Comparisons count only value comparisons; swaps exchange two distinct positions.`,[],{},0);
+  if(algorithm==='bubble-sort'){
+    for(let end=items.length-1;end>0;end--){let changed=false;for(let i=0;i<end;i++){comparisons++;push('Compare adjacent values',`Compare ${items[i].value} and ${items[i+1].value}. ${items[i].value>items[i+1].value?'They are out of order.':'Their order is already valid.'}`,[i,i+1],{index:String(i),end:String(end)},2);if(items[i].value>items[i+1].value){swap(i,i+1);changed=true;}}sorted.add(end);push('Finalize suffix',`Index ${end} has its final value.`,[end],{end:String(end)},4);if(!changed)break;}
+  }else if(algorithm==='selection-sort'){
+    for(let start=0;start<items.length;start++){let minimum=start;for(let scan=start+1;scan<items.length;scan++){comparisons++;push('Find minimum',`Compare ${items[scan].value} with current minimum ${items[minimum].value}.`,[minimum,scan],{start:String(start),minimum:String(minimum),scan:String(scan)},2);if(items[scan].value<items[minimum].value)minimum=scan;}swap(start,minimum);sorted.add(start);push('Finalize minimum',`Index ${start} is now in its final sorted position.`,[start],{start:String(start)},4);}
+  }else if(algorithm==='insertion-sort'){
+    for(let end=1;end<items.length;end++){let cursor=end;push('Select key',`Insert key ${items[cursor].value} into the sorted prefix.`,[cursor],{key:String(items[cursor].value),end:String(end)},1);while(cursor>0){comparisons++;push('Compare with sorted prefix',`Compare ${items[cursor].value} with preceding value ${items[cursor-1].value}.`,[cursor-1,cursor],{cursor:String(cursor)},2);if(items[cursor-1].value<=items[cursor].value)break;swap(cursor-1,cursor);cursor--;}push('Prefix ordered',`The prefix through index ${end} is ordered; later insertions may still move these values.`,Array.from({length:end+1},(_,i)=>i),{end:String(end)},4);}
+  }else if(algorithm==='merge-sort'){
+    const divide=(left:number,right:number)=>{if(left>=right)return;const middle=Math.floor((left+right)/2);push('Divide range',`Split [${left}..${right}] at ${middle}.`,[left,middle,right],{left:String(left),middle:String(middle),right:String(right)},1);divide(left,middle);divide(middle+1,right);const first=items.slice(left,middle+1),second=items.slice(middle+1,right+1),buffer:typeof items=[];let a=0,b=0;while(a<first.length&&b<second.length){comparisons++;push('Compare merge fronts',`Compare ${first[a].value} from the left half and ${second[b].value} from the right half.`,[left+a,middle+1+b],{leftCandidate:String(first[a].value),rightCandidate:String(second[b].value),buffer:buffer.map(i=>i.value).join(', ')},2);buffer.push(first[a].value<=second[b].value?first[a++]:second[b++]);assignments++;}while(a<first.length){buffer.push(first[a++]);assignments++;}while(b<second.length){buffer.push(second[b++]);assignments++;}items.splice(left,buffer.length,...buffer);assignments+=buffer.length;push('Merge range',`Write auxiliary buffer [${buffer.map(i=>i.value).join(', ')}] into [${left}..${right}]. Elements keep their original identities.`,Array.from({length:right-left+1},(_,i)=>left+i),{left:String(left),right:String(right),buffer:buffer.map(i=>i.value).join(', ')},3);};divide(0,items.length-1);
+  }else{
+    const quick=(left:number,right:number)=>{if(left>right)return;if(left===right){sorted.add(left);return;}const pivot=items[right].value;push('Select pivot',`Use ${pivot} at index ${right} as pivot.`,[right],{left:String(left),right:String(right),pivot:String(pivot)},1);let store=left;for(let scan=left;scan<right;scan++){comparisons++;push('Compare with pivot',`${items[scan].value} ${items[scan].value<pivot?'is below':'is not below'} pivot ${pivot}.`,[scan,right],{scan:String(scan),store:String(store),pivot:String(pivot)},2);if(items[scan].value<pivot){swap(scan,store);store++;}}swap(store,right);sorted.add(store);push('Finalize pivot',`Pivot ${pivot} is at final index ${store}; recursively partition the remaining sides.`,[store],{pivot:String(pivot),position:String(store)},4);quick(left,store-1);quick(store+1,right);};quick(0,items.length-1);
   }
-  values.forEach((_, index) => sorted.add(index));
-  push("Sorted", "Every value is now in nondecreasing order.", "The algorithm has completed and returns the sorted array.", [], {});
-  return steps;
+  items.forEach((_,i)=>sorted.add(i));push('Sorted',items.length?'Every value is in nondecreasing order.':'The empty input is already sorted.',[],{},5);return steps;
 };

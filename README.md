@@ -203,6 +203,12 @@ Start frontend + backend:
 npm run dev
 ```
 
+Local Vite development uses `frontend/.env.development` to connect to
+`http://localhost:4000`, even when the shared `.env` points at a hosted API.
+Production builds use their production environment configuration. To use a
+different API during development, set `VITE_API_BASE_URL` in
+`frontend/.env.development.local` and allow the frontend origin on that backend.
+
 Launch Electron:
 
 ```bash

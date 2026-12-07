@@ -9,6 +9,9 @@ export const PlatformShell = () => {
   const location = useLocation();
   const current = Object.values(platformNavigationById).find((item) => item.href === location.pathname);
 
+  // Labs own compact workspace chrome; other platform pages keep this shell.
+  if (location.pathname === '/algorithms' || location.pathname === '/data-structures' || location.pathname === '/tools') return <Outlet />;
+
   return (
     <div className="min-h-screen bg-[var(--cs-background)] text-[var(--cs-text)] lg:flex">
       <PlatformSidebar />

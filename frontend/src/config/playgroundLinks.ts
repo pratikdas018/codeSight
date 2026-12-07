@@ -1,4 +1,6 @@
 import type { SupportedLanguage } from "../utils/types";
+import { getLabExample } from './labExamples';
+import { getDevStudioDraft } from './devStudioDraft';
 
 export const FACTORIAL_CODE = `function factorial(n) {
   if (n <= 1) return 1;
@@ -27,10 +29,12 @@ export function playgroundLink(language: SupportedLanguage = "javascript", examp
 export function parsePlaygroundLink(search: string) {
   const params = new URLSearchParams(search);
   const candidate = params.get("language");
+  const labExample = getLabExample(params.get('lab')) ?? getDevStudioDraft(params.get('devDraft'));
   const language: SupportedLanguage | null = candidate && ["javascript", "python", "c", "cpp", "java"].includes(candidate)
     ? candidate as SupportedLanguage : null;
   return {
-    language: params.get("example") === "factorial" ? "javascript" as const : language,
+    language: params.get("example") === "factorial" || labExample ? "javascript" as const : language,
+    labExample,
     example: params.get("example") === "factorial" ? "factorial" as const : null,
     feedback: params.get("panel") === "feedback",
   };

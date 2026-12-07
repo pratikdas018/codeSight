@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import clsx from "clsx";
+import { CheckCircle2, AlertCircle, X } from "lucide-react";
 import type { Notice } from "../utils/types";
 
 interface ToastViewportProps {
@@ -8,10 +9,7 @@ interface ToastViewportProps {
   onDismiss: () => void;
 }
 
-export const ToastViewport = ({
-  notice,
-  onDismiss,
-}: ToastViewportProps) => {
+export const ToastViewport = ({ notice, onDismiss }: ToastViewportProps) => {
   const dismissRef = useRef(onDismiss);
 
   useEffect(() => {
@@ -26,55 +24,54 @@ export const ToastViewport = ({
     const timeout = window.setTimeout(() => {
       dismissRef.current();
     }, 3000);
-    return () => {
-      window.clearTimeout(timeout);
-    };
+    return () => window.clearTimeout(timeout);
   }, [notice?.tone, notice?.message]);
 
   return (
-    <MotionConfig reducedMotion="user"><AnimatePresence>
-      {notice ? (
-        <motion.div
-          key={`${notice.tone}-${notice.message}`}
-          initial={{ opacity: 0, y: 24, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -12, scale: 0.98 }}
-          transition={{ duration: 0.22, ease: "easeOut" }}
-          className="pointer-events-auto fixed right-4 top-24 z-[80] w-[min(460px,calc(100vw-2rem))]"
-        >
-          <div
-            className={clsx(
-              "rounded-[24px] border px-4 py-3 shadow-[0_22px_48px_rgba(0,0,0,0.4)] backdrop-blur-2xl",
-              notice.tone === "success"
-                ? "border-[var(--cs-border)] bg-[var(--cs-surface)] text-[var(--cs-text)]"
-                : "border-rose-400/25 bg-[var(--cs-surface)] text-[var(--cs-error)]",
-            )}
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence>
+        {notice && (
+          <motion.div
+            key={notice.tone + notice.message}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 6 }}
+            transition={{ duration: 0.18 }}
+            className="pointer-events-auto fixed bottom-24 right-4 z-[80] w-[min(340px,calc(100vw-2rem))]"
+            role={notice.tone === "error" ? "alert" : "status"}
+            aria-atomic="true"
           >
-            <div className="flex items-start gap-3">
-              <div
-                className={clsx(
-                  "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border",
-                  notice.tone === "success"
-                    ? "border-[var(--cs-border)] bg-[var(--cs-elevated)] text-[var(--cs-primary-bright)]"
-                    : "border-rose-300/20 bg-rose-300/10 text-[var(--cs-error)]",
-                )}
-              >
-                <span className="material-symbols-outlined text-[18px]">
-                  {notice.tone === "success" ? "check_circle" : "warning"}
-                </span>
-              </div>
-              <div className="flex-1 text-sm leading-6">{notice.message}</div>
+            <div
+              className={clsx(
+                "flex items-start gap-2 rounded-lg border border-[var(--cs-border)] bg-[var(--cs-surface)] px-3 py-2.5 shadow-lg",
+                notice.tone === "error"
+                  ? "text-[var(--cs-error)]"
+                  : "text-[var(--cs-text)]",
+              )}
+            >
+              {notice.tone === "error" ? (
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+              ) : (
+                <CheckCircle2
+                  size={16}
+                  className="mt-0.5 shrink-0 text-[var(--cs-primary-bright)]"
+                />
+              )}
+              <span className="max-h-28 flex-1 overflow-auto text-xs leading-5">
+                {notice.message}
+              </span>
               <button
                 type="button"
                 onClick={onDismiss}
-                className="rounded-2xl px-2 py-1 text-xs uppercase tracking-[0.12em] text-[var(--cs-text-subtle)] transition hover:bg-[var(--cs-elevated)] hover:text-[var(--cs-text)]"
+                aria-label="Dismiss notification"
+                className="rounded p-1 text-[var(--cs-text-muted)] hover:bg-[var(--cs-elevated)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--cs-primary)]"
               >
-                Close
+                <X size={13} />
               </button>
             </div>
-          </div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence></MotionConfig>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </MotionConfig>
   );
 };

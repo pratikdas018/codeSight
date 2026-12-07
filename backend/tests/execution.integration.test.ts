@@ -59,6 +59,46 @@ test("invalid execution requests return safe client errors", async () => {
   assert.match((await unsupported.json()).message, /Unsupported language/);
 });
 
+test("Square Accumulator captures real loop values, calls, returns and final output", async () => {
+  const response = await postExecute({
+    language: "javascript",
+    code: 'function square(value) {\n const result = value * value;\n return result;\n}\nlet total = 0;\nfor (let i = 1; i <= 3; i++) {\n total = total + square(i);\n}\nconsole.log("total", total);',
+  });
+  assert.equal(response.status, 200);
+  const trace = await response.json();
+  assert.equal(trace.status, "completed");
+  assert.ok(trace.outputLines.includes("total 14"));
+  const frames = trace.traceFrames as Array<{
+    variables: Array<{ name: string; scope: string; value: string }>;
+    stackFrames: Array<{ name: string }>;
+    description: string;
+  }>;
+  const totals = frames.flatMap((frame) =>
+    frame.variables
+      .filter((variable) => variable.name === "total")
+      .map((variable) => variable.value),
+  );
+  for (const value of ["0", "1", "5", "14"])
+    assert.ok(totals.includes(value), `Missing accumulated value ${value}`);
+  for (const value of ["1", "2", "3"])
+    assert.ok(
+      frames.some((frame) =>
+        frame.variables.some(
+          (variable) =>
+            variable.name === "value" &&
+            variable.scope === "square" &&
+            variable.value === value,
+        ),
+      ),
+    );
+  assert.ok(
+    frames.some((frame) =>
+      frame.stackFrames.some((entry) => entry.name === "square"),
+    ),
+  );
+  assert.ok(frames.some((frame) => /Returned 9/.test(frame.description)));
+});
+
 test("malformed JSON does not expose an internal stack trace", async () => {
   const response = await fetch(`${baseUrl}/execute`, {
     method: "POST",
