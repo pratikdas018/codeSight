@@ -1,0 +1,78 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  publicPages,
+  publicPageByPath,
+  privatePaths,
+  resolveMetadata,
+  pageSchema,
+  SITE_URL,
+} from "../src/seo/catalog";
+
+test("public routes have unique, self-canonical metadata and substantive teaching content", () => {
+  for (const key of ["path", "title", "description"] as const)
+    assert.equal(
+      new Set(publicPages.map((p) => p[key])).size,
+      publicPages.length,
+      key,
+    );
+  for (const page of publicPages) {
+    const m = resolveMetadata(page.path, "?utm_source=test");
+    assert.equal(m.canonical, SITE_URL + page.path);
+    assert.match(m.robots, /^index,/);
+    assert.ok(!/[?#]/.test(page.path));
+    if (page.path.startsWith("/learn")) {
+      assert.ok(page.sections.length >= 3);
+      assert.ok(page.sections.every((s) => s.text.length > 15));
+    }
+    for (const link of page.related ?? [])
+      assert.ok(
+        publicPageByPath.has(link),
+        `${page.path} links to unknown ${link}`,
+      );
+    if (page.action) {
+      const path = new URL(page.action.href, SITE_URL).pathname;
+      assert.ok(privatePaths.includes(path) || publicPageByPath.has(path));
+    }
+  }
+});
+test("private, authentication, and unknown routes never inherit homepage metadata", () => {
+  for (const path of [
+    ...privatePaths,
+    "/admin/new",
+    "/not-real",
+    "/learn/missing",
+  ]) {
+    assert.match(resolveMetadata(path).robots, /^noindex,/);
+    assert.equal(resolveMetadata(path).canonical, null);
+    assert.equal(resolveMetadata(path).page, undefined);
+  }
+  assert.match(
+    resolveMetadata("/", "?auth=1&next=%2Fplayground").robots,
+    /^noindex,/,
+  );
+  assert.equal(resolveMetadata("/learn/").canonical, SITE_URL + "/learn");
+});
+test("structured data identifies actual software and breadcrumbs without fabricated ratings", () => {
+  for (const p of publicPages) {
+    const schema = JSON.parse(JSON.stringify(pageSchema(p)));
+    assert.equal(schema["@context"], "https://schema.org");
+    assert.ok(
+      schema["@graph"].some((n: any) => n["@type"] === "WebApplication"),
+    );
+    const page = schema["@graph"].find((n: any) => n["@type"] === "WebPage");
+    assert.equal(page.url, SITE_URL + p.path);
+    const breadcrumbs = schema["@graph"].find(
+      (n: any) => n["@type"] === "BreadcrumbList",
+    );
+    if (p.path !== "/")
+      breadcrumbs.itemListElement.forEach((item: any, i: number) => {
+        assert.equal(item.position, i + 1);
+        assert.ok(publicPageByPath.has(new URL(item.item).pathname));
+      });
+    assert.doesNotMatch(
+      JSON.stringify(schema),
+      /aggregateRating|reviewCount|price|datePublished/,
+    );
+  }
+});

@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react()],
   // Vercel needs absolute assets for refreshed nested routes. Packaged Electron
   // retains relative URLs because its renderer is opened from file://.
-  base: process.env.VERCEL === "1" ? "/" : "./",
+  base: (process.env.VERCEL === "1" || process.env.SEO_BUILD === "1") ? "/" : "./",
   server: {
     strictPort: true,
     host: "0.0.0.0",
@@ -19,6 +19,7 @@ export default defineConfig({
   },
   build: {
     outDir: "dist",
+    manifest: true,
     assetsDir: "assets",
     emptyOutDir: true,
     sourcemap: false,

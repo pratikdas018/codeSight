@@ -46,6 +46,7 @@ export const learningTools = [
 ] as const;
 
 export const resourceLinks = [
+  { label: "Learning guides & examples", href: "/learn" },
   { label: "Algorithm studio", href: "/algorithms" },
   { label: "Data structures", href: "/data-structures" },
   { label: "Developer tools", href: "/tools" },

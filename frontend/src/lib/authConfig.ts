@@ -25,7 +25,7 @@ const toBoolean = (value: string | undefined, fallback: boolean) => {
   return fallback;
 };
 
-const electronEnv = (window as BrowserWindowWithElectronEnv).electronAPI?.env;
+const electronEnv = typeof window === "undefined" ? undefined : (window as BrowserWindowWithElectronEnv).electronAPI?.env;
 
 export const isEmailConfirmationRequired = toBoolean(
   import.meta.env.VITE_SUPABASE_EMAIL_CONFIRMATION_REQUIRED ??
@@ -50,7 +50,7 @@ const normalizeOrigin = (value: string | undefined) => {
 export const siteUrl =
   normalizeOrigin(import.meta.env.VITE_SITE_URL) ??
   normalizeOrigin(electronEnv?.siteUrl) ??
-  normalizeOrigin(window.location.origin);
+  normalizeOrigin(typeof window === "undefined" ? undefined : window.location.origin);
 
 export const getAuthConfirmationRedirectUrl = () =>
   siteUrl ? `${siteUrl}/auth/confirm` : undefined;
