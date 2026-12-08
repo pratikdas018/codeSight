@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowRight, ArrowUpRight, Braces, Check, CheckCheck, Code2, Heart, Layers3, Play, Sparkles, Terminal } from "lucide-react";
+import { LearningAnswers } from "../seo/GuidePage";
 import { memo } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
@@ -80,6 +81,7 @@ const LandingContent = memo(function LandingContent({ userId }: { userId?: strin
         <LanguageExplorer />
         <section className="learning-tools" aria-label="Explore learning tools"><div className="landing-container learning-grid">{learningTools.map((tool) => <Link key={tool.title} to={tool.href} className="learning-card"><span className={`feature-icon accent-${tool.accent}`}><tool.icon size={20} /></span><div><h2>{tool.title}</h2><p>{tool.description}</p></div><ArrowUpRight size={16} /></Link>)}</div></section>
         <ToolDirectories />
+        <LearningAnswers />
         <ContinueLearning recent={library.recent} favorites={library.favorites} />
       </main>
       <PublicFooter />

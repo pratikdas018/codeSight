@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
+import { publicPageByPath, privatePaths } from "./seo/catalog";
+import { Suspense, lazy, useEffect, useState, type ReactNode, type ComponentType } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 
 import { AppStatusScreen } from "./components/AppStatusScreen";
@@ -101,7 +102,13 @@ const FeedbackPage = lazy(() =>
   })),
 );
 
-const App = () => {
+const GuidePage = lazy(() => import("./seo/GuidePage").then(m => ({ default: m.GuidePage })));
+const NotFoundPage = lazy(() => import("./seo/GuidePage").then(m => ({ default: m.NotFoundPage })));
+
+const App = ({ initialPage, initialPath }: { initialPage?: ComponentType; initialPath?: string }) => {
+  const Landing = initialPath === "/" && initialPage ? initialPage : PublicLandingPage;
+  const Guide = initialPath?.startsWith("/learn") && initialPage ? initialPage : GuidePage;
+  const Algorithms = initialPath === "/algorithms" && initialPage ? initialPage : AlgorithmExplorerPage;
   const location = useLocation();
   const [notice, setNotice] = useState<Notice | null>(null);
   const rendererLogger = createRendererLogger("RENDERER");
@@ -187,10 +194,10 @@ const App = () => {
     });
   }, [user?.id]);
 
-  const isPublicAlgorithmRoute = location.pathname === "/algorithms";
-  const showPlatformSidebar = (location.pathname !== "/" && location.pathname !== "/auth/confirm") || Boolean(isElectron && user && !isAuthEntry && location.pathname === "/");
+  const isPublicGuide = location.pathname === "/learn" || location.pathname.startsWith("/learn/");
+  const showPlatformSidebar = !isPublicGuide && (location.pathname !== "/" && location.pathname !== "/auth/confirm") || Boolean(isElectron && user && !isAuthEntry && location.pathname === "/");
 
-  if (!hasSupabaseConfig && !isPublicAlgorithmRoute && location.pathname !== "/" && location.pathname !== "/auth/confirm") {
+  if (!hasSupabaseConfig && privatePaths.includes(location.pathname) && !isAuthConfirmRoute) {
     return (
       <>
         {seo}
@@ -235,7 +242,7 @@ const App = () => {
                       />
                     }
                   >
-                    <PublicLandingPage />
+                    <Landing />
                   </Suspense>
                 </div>
               ) : isLoading ? (
@@ -390,7 +397,7 @@ const App = () => {
             </Suspense>
           }
         >
-          <Route index element={<AlgorithmExplorerPage />} />
+          <Route index element={<Algorithms />} />
         </Route>
         <Route
           element={
@@ -417,7 +424,8 @@ const App = () => {
           <Route path="/tools" element={<DeveloperToolsPage />} />
           <Route path="/resources" element={<PlatformModulePage moduleId="resources" />} />
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {[...publicPageByPath.keys()].filter(path => path.startsWith("/learn")).map(path => <Route key={path} path={path} element={<Suspense fallback={<AppStatusScreen eyebrow="Learning guides" title="Opening guide." description="Loading the AlgoLoom learning library." />}><Guide /></Suspense>} />)}
+        <Route path="*" element={<Suspense fallback={null}><NotFoundPage /></Suspense>} />
       </Routes>
       </div></div>
       {notice && <Suspense fallback={null}><ToastViewport notice={notice} onDismiss={() => setNotice(null)} /></Suspense>}
