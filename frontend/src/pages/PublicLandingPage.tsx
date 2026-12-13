@@ -22,9 +22,9 @@ const HeroSection = memo(function HeroSection() {
     <section className="landing-hero" aria-labelledby="hero-heading">
       <div className="hero-glow" aria-hidden="true" />
       <div className="landing-container hero-content">
-        <span className="eyebrow-pill hero-pill"><span className="status-dot" /> Interactive Developer Learning Platform <ArrowUpRight size={12} /></span>
+        <span className="eyebrow-pill hero-pill"><span className="status-dot" /> AlgoLoom | Interactive Code Visualizer <ArrowUpRight size={12} /></span>
         <h1 id="hero-heading">Understand Code.<br /><span className="gradient-text">Visualize Logic.</span><br />Build Better Software.</h1>
-        <p className="hero-description">Explore code execution, understand algorithms, master data structures, and improve your programming skills through interactive visual learning.</p>
+        <p className="hero-description">AlgoLoom turns code execution into visual learning. Follow program state, explore algorithms, and understand data structures in one connected workspace.</p>
         <div className="hero-actions"><Link className="landing-button primary" to={playgroundLink()}><Play size={15} /> Open Playground <ArrowRight size={15} /></Link><Link className="landing-button secondary" to="/algorithms">Explore Algorithms <ArrowUpRight size={15} /></Link></div>
         <div className="hero-notes"><span><Check size={13} /> Five languages</span><span><Check size={13} /> Learn at your pace</span><span><Check size={13} /> Open source</span></div>
         <CodePreview code={EVENT_LOOP_CODE} filename="a-little-clarity.js" language="JavaScript" activeLine={5} className="hero-editor">

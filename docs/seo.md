@@ -1,6 +1,8 @@
 ﻿# AlgoLoom search discovery and deployment
 
-Canonical origin: **https://algoloom-code.vercel.app**. Development branch: `feature/seo-aeo-geo-optimization`, based on remote master `f9592cc64cd4f327830f61bfdab91a3cd836bca9`, verified before editing. No deployment or search submission occurs during the build.
+For the current branded search, content, and Search Console monitoring plan, see [seo-growth.md](seo-growth.md).
+
+Canonical origin: **https://algoloom-code.vercel.app**. The original SEO implementation was developed on `feature/seo-aeo-geo-optimization` before PR #9 merged into master. Advanced ranking work is documented in [seo-growth.md](seo-growth.md). No deployment or search submission occurs during the build.
 
 ## Baseline audit
 

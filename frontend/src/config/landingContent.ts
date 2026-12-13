@@ -46,10 +46,11 @@ export const learningTools = [
 ] as const;
 
 export const resourceLinks = [
+  { label: "About AlgoLoom", href: "/about" },
   { label: "Learning guides & examples", href: "/learn" },
   { label: "Algorithm studio", href: "/algorithms" },
-  { label: "Data structures", href: "/data-structures" },
-  { label: "Developer tools", href: "/tools" },
+  { label: "Data structure guides", href: "/learn/data-structures" },
+  { label: "Developer tool guides", href: "/learn/developer-tools" },
   { label: "Source on GitHub", href: "https://github.com/pratikdas018/codeSight" },
 ] as const;
 

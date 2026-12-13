@@ -107,7 +107,7 @@ const NotFoundPage = lazy(() => import("./seo/GuidePage").then(m => ({ default: 
 
 const App = ({ initialPage, initialPath }: { initialPage?: ComponentType; initialPath?: string }) => {
   const Landing = initialPath === "/" && initialPage ? initialPage : PublicLandingPage;
-  const Guide = initialPath?.startsWith("/learn") && initialPage ? initialPage : GuidePage;
+  const Guide = (initialPath === "/about" || initialPath?.startsWith("/learn")) && initialPage ? initialPage : GuidePage;
   const Algorithms = initialPath === "/algorithms" && initialPage ? initialPage : AlgorithmExplorerPage;
   const location = useLocation();
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -194,7 +194,7 @@ const App = ({ initialPage, initialPath }: { initialPage?: ComponentType; initia
     });
   }, [user?.id]);
 
-  const isPublicGuide = location.pathname === "/learn" || location.pathname.startsWith("/learn/");
+  const isPublicGuide = location.pathname === "/about" || location.pathname === "/learn" || location.pathname.startsWith("/learn/");
   const showPlatformSidebar = !isPublicGuide && (location.pathname !== "/" && location.pathname !== "/auth/confirm") || Boolean(isElectron && user && !isAuthEntry && location.pathname === "/");
 
   if (!hasSupabaseConfig && privatePaths.includes(location.pathname) && !isAuthConfirmRoute) {
@@ -424,7 +424,7 @@ const App = ({ initialPage, initialPath }: { initialPage?: ComponentType; initia
           <Route path="/tools" element={<DeveloperToolsPage />} />
           <Route path="/resources" element={<PlatformModulePage moduleId="resources" />} />
         </Route>
-        {[...publicPageByPath.keys()].filter(path => path.startsWith("/learn")).map(path => <Route key={path} path={path} element={<Suspense fallback={<AppStatusScreen eyebrow="Learning guides" title="Opening guide." description="Loading the AlgoLoom learning library." />}><Guide /></Suspense>} />)}
+        {[...publicPageByPath.keys()].filter(path => path === "/about" || path.startsWith("/learn")).map(path => <Route key={path} path={path} element={<Suspense fallback={<AppStatusScreen eyebrow="Learning guides" title="Opening guide." description="Loading the AlgoLoom learning library." />}><Guide /></Suspense>} />)}
         <Route path="*" element={<Suspense fallback={null}><NotFoundPage /></Suspense>} />
       </Routes>
       </div></div>

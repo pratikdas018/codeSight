@@ -3,7 +3,7 @@ import {
   PublicFooter,
   PublicNavbar,
 } from "../components/landing/PublicNavigation";
-import { answers, publicPageByPath, publicPages, SOURCE_URL } from "./catalog";
+import { answers, pageBreadcrumbs, publicPageByPath, publicPages, SOURCE_URL } from "./catalog";
 import "../styles/landing.css";
 import "./guides.css";
 
@@ -13,7 +13,7 @@ export function LearningAnswers() {
       className="seo-answers landing-container"
       aria-labelledby="about-algoloom"
     >
-      <h2 id="about-algoloom">A clearer way to learn programming</h2>
+      <h2 id="about-algoloom">Learn programming with AlgoLoom</h2>
       {answers.map((a) => (
         <section key={a.heading}>
           <h3>{a.heading}</h3>
@@ -23,6 +23,16 @@ export function LearningAnswers() {
       <Link to="/learn" className="text-link">
         Explore learning guides and examples →
       </Link>
+      <nav className="seo-guide-links" aria-label="Explore AlgoLoom">
+        {[
+          ["/about", "About AlgoLoom and its source"],
+          ["/learn/javascript", "JavaScript code visualizer"],
+          ["/learn/python", "Python code visualizer"],
+          ["/learn/playground", "Coding playground and execution traces"],
+          ["/learn/data-structures", "Data structure visualization guides"],
+          ["/learn/tools/big-o", "Big-O complexity explorer"],
+        ].map(([path, label]) => <Link key={path} to={path}>{label}</Link>)}
+      </nav>
     </section>
   );
 }
@@ -74,15 +84,10 @@ export function GuidePage() {
       <PublicNavbar />
       <main id="guide-content" className="seo-guide" tabIndex={-1}>
         <nav aria-label="Breadcrumb">
-          <Link to="/">AlgoLoom</Link>
-          <span aria-hidden="true"> / </span>
-          {page.path !== "/learn" && (
-            <>
-              <Link to="/learn">Learning guides</Link>
-              <span aria-hidden="true"> / </span>
-            </>
-          )}
-          <span aria-current="page">{page.heading}</span>
+          {pageBreadcrumbs(page).map((crumb, index, all) => <span key={crumb.path}>
+            {index > 0 && <span aria-hidden="true"> / </span>}
+            {index === all.length - 1 ? <span aria-current="page">{crumb.name}</span> : <Link to={crumb.path}>{crumb.name}</Link>}
+          </span>)}
         </nav>
         <header>
           <p className="section-eyebrow">Learn · Experiment · Understand</p>
@@ -110,6 +115,14 @@ export function GuidePage() {
                 <code>{s.code}</code>
               </pre>
             )}
+            {s.table && <div className="seo-table-scroll" role="region" aria-label={s.table.caption} tabIndex={0}>
+              <table>
+                <caption>{s.table.caption}</caption>
+                <thead><tr>{s.table.columns.map((column) => <th key={column} scope="col">{column}</th>)}</tr></thead>
+                <tbody>{s.table.rows.map((row, index) => <tr key={index}>{row.map((cell, i) => i === 0 ? <th scope="row" key={i}>{cell}</th> : <td key={i}>{cell}</td>)}</tr>)}</tbody>
+              </table>
+            </div>}
+            {s.links && <ul className="seo-reference-links">{s.links.map((link) => <li key={link.href}><a href={link.href}>{link.label}</a></li>)}</ul>}
           </section>
         ))}
         {!!page.related?.length && (
