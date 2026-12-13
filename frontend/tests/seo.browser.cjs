@@ -88,6 +88,16 @@ fs.mkdirSync(artifacts, { recursive: true });
       assert.equal(info.overflow, false, route);
       assert.match(info.robots, /^index,/);
       assert.equal(info.schemas.length, 1, route);
+      if (route === "/") {
+        const website = info.schemas[0]["@graph"].find((node) => node["@type"] === "WebSite");
+        assert.equal(website.name, "AlgoLoom");
+        assert.equal(website.alternateName, "algoloom-code.vercel.app");
+        assert.equal(await page.locator('meta[property="og:site_name"]').getAttribute("content"), "AlgoLoom");
+        const icon = await page.locator('link[rel="icon"]').getAttribute("href");
+        const favicon = await context.request.get(base + icon);
+        assert.equal(favicon.status(), 200);
+        assert.match(favicon.headers()["content-type"], /image\/svg\+xml/);
+      }
       assert.ok(!titles.has(info.title), route);
       titles.add(info.title);
       assert.ok(!descriptions.has(info.description), route);
@@ -113,6 +123,9 @@ fs.mkdirSync(artifacts, { recursive: true });
           "/",
           "/learn",
           "/learn/tools/regex",
+          "/about",
+          "/learn/javascript",
+          "/learn/python",
           "/learn/algorithms/binary-search",
           "/algorithms",
         ]) {
@@ -175,7 +188,7 @@ fs.mkdirSync(artifacts, { recursive: true });
     assert.match(image.headers()["content-type"], /image\/png/);
     assert.deepEqual(errors, []);
     console.log(
-      `PASS ${routes.length} initial/rendered public pages, metadata, schema, internal links, 30 responsive/theme cases, private screens, no-JS content, social image, and 404.`,
+      `PASS ${routes.length} initial/rendered public pages, metadata, schema, internal links, 48 responsive/theme cases, private screens, no-JS content, social image, and 404.`,
     );
   } finally {
     await browser.close();

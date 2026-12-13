@@ -70,6 +70,19 @@
   white-space: normal;
   text-align: center;
 }
+.seo-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 1.5rem 0;
+  border: 1px solid var(--cs-border);
+  border-radius: 0.75rem;
+}
+.seo-table-scroll table { width: 100%; border-collapse: collapse; text-align: left; }
+.seo-table-scroll caption { text-align: left; padding: 1rem; font-weight: 650; }
+.seo-table-scroll th, .seo-table-scroll td { padding: 0.85rem 1rem; border-top: 1px solid var(--cs-border); line-height: 1.6; font-size: 0.95rem; }
+.seo-table-scroll thead { background: var(--cs-surface); }
+.seo-table-scroll th { font-weight: 600; }
+.seo-reference-links { padding-left: 1.5rem; list-style: disc; }
 .seo-guide-links {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));

@@ -2,7 +2,9 @@
 
 <div align="center">
 
-### Visual Debugging Workspace for Learning Programming
+### Interactive Code & Algorithm Visualizer
+
+[AlgoLoom website](https://algoloom-code.vercel.app/) · [Learning guides](https://algoloom-code.vercel.app/learn) · [About the project](https://algoloom-code.vercel.app/about)
 
 AlgoLoom is an interactive programming education and developer productivity platform: understand code, visualize logic, and build better software through runtime visualization, memory inspection, execution tracing, and step-by-step explanations.
 

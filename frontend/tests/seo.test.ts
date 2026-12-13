@@ -76,3 +76,36 @@ test("structured data identifies actual software and breadcrumbs without fabrica
     );
   }
 });
+
+test("homepage identifies AlgoLoom, its source, and a documented domain fallback", () => {
+  const graph = pageSchema(publicPageByPath.get("/")!)["@graph"] as Record<string, unknown>[];
+  const website = graph.find((node) => node["@type"] === "WebSite")!;
+  const app = graph.find((node) => node["@type"] === "WebApplication")!;
+  const creator = graph.find((node) => node["@type"] === "Person")!;
+  assert.equal(website.name, "AlgoLoom");
+  assert.equal(website.url, SITE_URL + "/");
+  assert.equal(website.alternateName, "algoloom-code.vercel.app");
+  assert.equal(app.name, "AlgoLoom");
+  assert.equal(app.sameAs, "https://github.com/pratikdas018/codeSight");
+  assert.equal(creator.name, "Pratik Chandra Das");
+  assert.ok((creator.sameAs as string[]).includes("https://pratik-web.vercel.app/"));
+  assert.equal(publicPageByPath.get("/about")?.heading, "About AlgoLoom");
+});
+
+test("reported crawled pages include distinct explanations, examples, and valid related routes", () => {
+  const affected = [
+    "/learn/tools/regex", "/learn/data-structures/hash-map",
+    "/learn/data-structures/stack", "/learn/data-structures/bst",
+    "/learn/algorithms/linear-search", "/learn/developer-tools",
+    "/learn/examples", "/learn/algorithms/exponential-search",
+    "/learn/algorithms/binary-search", "/learn/algorithms/max-window",
+  ];
+  for (const path of affected) {
+    const page = publicPageByPath.get(path)!;
+    assert.ok(page, path);
+    assert.match(resolveMetadata(path).robots, /^index,/);
+    assert.ok(page.sections.some((section) => /example|worked|choose the tool|inspect both|recursion: factorial/i.test(section.heading)), path);
+    assert.ok(page.sections.some((section) => section.code || section.table || section.items?.length), path);
+    for (const related of page.related ?? []) assert.ok(publicPageByPath.has(related), `${path} → ${related}`);
+  }
+});

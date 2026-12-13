@@ -37,7 +37,7 @@ export function Seo() {
       meta(
         kind,
         prefix + ":image:alt",
-        "AlgoLoom ? understand code, visualize logic, build better software",
+        "AlgoLoom — understand code, visualize logic, build better software",
       );
     }
     meta("name", "twitter:card", "summary_large_image");

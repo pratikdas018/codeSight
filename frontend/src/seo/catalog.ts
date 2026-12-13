@@ -4,6 +4,8 @@ import {
 } from "../features/visual-learning/catalog";
 import { getLabExample } from "../config/labExamples";
 import { FACTORIAL_CODE } from "../config/playgroundLinks";
+import { BRAND } from "../brand";
+import { additionalGuides, topicConnections, workedExamples } from "./learningContent";
 
 export const SITE_URL = "https://algoloom-code.vercel.app";
 export const SOURCE_URL = "https://github.com/pratikdas018/codeSight";
@@ -14,6 +16,8 @@ export type Section = {
   text: string;
   items?: string[];
   code?: string;
+  table?: { caption: string; columns: string[]; rows: string[][] };
+  links?: { label: string; href: string }[];
 };
 export type PublicPage = {
   path: string;
@@ -45,13 +49,17 @@ export const answers: Section[] = [
     heading: "How can I learn algorithms and data structures?",
     text: "Choose a topic, inspect its assumptions, change a small input, and step through the resulting state changes. Compare the trace with the pseudocode and complexity explanation. Algorithm Lab is public; personal workspaces and Structure Lab require sign-in.",
   },
+  {
+    heading: "How is AlgoLoom different from an online compiler?",
+    text: "A compiler or runtime answers whether a program runs and what it prints. AlgoLoom adds recorded execution steps, variable inspection, and connected learning labs to help explain why. Start with a small example, predict its result, and compare the recorded state with your reasoning.",
+  },
 ];
 
 const guides: PublicPage[] = [
   {
     path: "/learn",
     title: "Programming Learning Guides & Examples | AlgoLoom",
-    heading: "Learn what happens between the lines",
+    heading: "Programming guides and examples",
     description:
       "Explore AlgoLoom guides to code visualization, algorithms, data structures, developer tools, and runnable programming examples.",
     sections: answers,
@@ -61,12 +69,16 @@ const guides: PublicPage[] = [
       "/learn/data-structures",
       "/learn/developer-tools",
       "/learn/examples",
+      "/learn/javascript",
+      "/learn/python",
+      "/learn/javascript-event-loop",
+      "/about",
     ],
   },
   {
     path: "/learn/playground",
-    title: "Interactive Code Visualizer & Coding Playground | AlgoLoom",
-    heading: "Follow your code, one execution step at a time",
+    title: "AlgoLoom Coding Playground | Step-by-Step Code Execution",
+    heading: "AlgoLoom coding playground and execution traces",
     description:
       "Learn how AlgoLoom visualizes JavaScript, Python, C, C++, and Java programs with execution traces, variables, output, and playback controls.",
     sections: [
@@ -98,13 +110,13 @@ const guides: PublicPage[] = [
       label: "Open the Playground (sign-in required)",
       href: "/playground?language=javascript&example=factorial",
     },
-    related: ["/learn/examples", "/learn/compiler", "/algorithms"],
+    related: ["/learn/javascript", "/learn/python", "/learn/examples", "/learn/compiler", "/algorithms"],
   },
   {
     path: "/learn/compiler",
     title:
-      "Online Code Execution: JavaScript, Python, C++, Java & C | AlgoLoom",
-    heading: "Run a small program and understand its output",
+      "Online Compiler & Code Execution Guide | AlgoLoom",
+    heading: "Compile and run code in AlgoLoom Playground",
     description:
       "Use AlgoLoom Playground to execute JavaScript, Python, C, C++, and Java. Learn how code execution differs from a recorded visualization.",
     sections: [
@@ -135,7 +147,7 @@ const guides: PublicPage[] = [
   {
     path: "/learn/data-structures",
     title: "Data Structure Visualizer: Arrays, Trees, Graphs & More | AlgoLoom",
-    heading: "Understand data structures through changing state",
+    heading: "AlgoLoom data structure visualizer",
     description:
       "Explore arrays, linked lists, stacks, queues, binary search trees, graphs, hash maps, and heaps with AlgoLoom Structure Lab guides.",
     sections: [
@@ -161,7 +173,7 @@ const guides: PublicPage[] = [
   {
     path: "/learn/developer-tools",
     title: "Developer Tools: Big-O, Regex, Bitwise & Code Analysis | AlgoLoom",
-    heading: "Small experiments for everyday programming questions",
+    heading: "AlgoLoom developer tools and Dev Studio",
     description:
       "Discover AlgoLoom Dev Studio: compare Big-O growth, inspect JavaScript regular expressions, explore bitwise operations, and review code complexity evidence.",
     sections: [
@@ -177,6 +189,11 @@ const guides: PublicPage[] = [
         heading: "Keep experiments local",
         text: "These utilities calculate in the browser. Regex evaluation runs in a bounded worker; Code Analyzer inspects source without executing it. Transferring a program to Playground and running it is a separate action that uses the execution backend.",
       },
+      {
+        heading: "Choose the tool by the question",
+        text: "If you are comparing how work grows as n increases, start with Big-O Explorer. If a JavaScript pattern gives an unexpected result, inspect offsets and capture groups in Regex Studio. For signed binary values or shifts, use Bitwise Lab. If you want an initial explanation of loops and allocations in pasted code, inspect Code Analyzer's source evidence and uncertainty before drawing a conclusion.",
+        table: { caption: "Dev Studio questions and learning tools", columns: ["Question", "Tool"], rows: [["How do theoretical functions grow?", "Big-O Explorer"], ["What does this pattern match?", "Regex Studio"], ["Which bits change?", "Bitwise Lab"], ["What supports this estimate?", "Code Analyzer"]] },
+      },
     ],
     action: { label: "Open Dev Studio (sign-in required)", href: "/tools" },
     related: [
@@ -189,7 +206,7 @@ const guides: PublicPage[] = [
   {
     path: "/learn/tools/big-o",
     title: "Big-O Complexity Visualizer & Growth Explorer | AlgoLoom",
-    heading: "Compare growth before measuring runtime",
+    heading: "Big-O complexity visualizer and growth explorer",
     description:
       "Compare constant, logarithmic, linear, quadratic, and exponential growth with AlgoLoom Big-O Explorer. Learn scales, assumptions, and overflow limits.",
     sections: [
@@ -220,7 +237,7 @@ const guides: PublicPage[] = [
   {
     path: "/learn/tools/regex",
     title: "JavaScript Regex Tester & Match Inspector | AlgoLoom",
-    heading: "See exactly what your regular expression matches",
+    heading: "JavaScript Regex Studio and match inspector",
     description:
       "Inspect JavaScript regular expression matches, capture groups, offsets, flags, and replacement previews in AlgoLoom Regex Studio.",
     sections: [
@@ -232,6 +249,11 @@ const guides: PublicPage[] = [
         heading: "Capture a named value",
         text: "The pattern below captures a word followed by a number. With the global flag and text “item 42, task 7”, it matches “item 42” and “task 7”. The named group label contains item or task; the second capture contains the digits.",
         code: "(?<label>\\w+)\\s+(\\d+)",
+      },
+      {
+        heading: "Inspect both matches and a replacement",
+        text: "Set the pattern to (?<label>\\w+)\\s+(\\d+), enable the g flag, and use item 42, task 7 as sample text. The first match starts at UTF-16 offset 0; the second starts at offset 9. Try a replacement that reorders captured parts, and compare the preview with the original. An unmatched optional group can be empty; a zero-length match marks a position rather than visible text.",
+        table: { caption: "Match ranges in the example", columns: ["Match", "Start", "End", "Named label"], rows: [["item 42", "0", "7", "item"], ["task 7", "9", "15", "task"]] },
       },
       {
         heading: "Offsets and Unicode",
@@ -305,7 +327,7 @@ const guides: PublicPage[] = [
     path: "/learn/examples",
     title:
       "Programming Examples: Recursion, Search & Data Structures | AlgoLoom",
-    heading: "Predict, trace, and explain a small program",
+    heading: "Programming examples to predict, trace, and explain",
     description:
       "Read runnable AlgoLoom examples for recursion, search, sorting, stacks, and queues, with explanations and links to the visual learning labs.",
     sections: [
@@ -318,6 +340,11 @@ const guides: PublicPage[] = [
         heading: "Binary search: keep the right half",
         text: "For [8, 17, 31, 42] and target 31, the first midpoint is index 1, containing 17. Discard the left half. The next midpoint is index 2, containing 31. Sorting and random access are prerequisites.",
         code: getLabExample("binary-search")?.source,
+      },
+      {
+        heading: "Sort four values and compare the first pass",
+        text: "For [42, 17, 8, 31], the first bubble-sort pass swaps 42 past 17, 8, and 31. It ends at [17, 8, 31, 42], with only the last position guaranteed final. Continue the visual trace in Algorithm Lab; the guide explains why a single pass is not a sorted result.",
+        code: getLabExample("bubble-sort")?.source,
       },
       {
         heading: "Compare access policies",
@@ -356,7 +383,7 @@ const topics: PublicPage[] = [
   })),
 ].map(({ topic, kind, href }) => ({
   path: `/learn/${kind}/${topic.id}`,
-  title: `${topic.title}: Visualization, Complexity & Examples | AlgoLoom`,
+  title: `${topic.title} Visualizer & Complexity | AlgoLoom`,
   heading: `${topic.title}, step by step`,
   description: `${topic.description} Explore the AlgoLoom model, complexity assumptions, pseudocode, and interactive visualization.`,
   sections: [
@@ -371,6 +398,7 @@ const topics: PublicPage[] = [
     },
     { heading: "When to use it", text: topic.use },
     { heading: "What to watch for", text: topic.caution },
+    ...(workedExamples[topic.id] ?? []),
     ...(getLabExample(topic.id)
       ? [
           {
@@ -392,25 +420,27 @@ const topics: PublicPage[] = [
         : "Open Structure Lab (sign-in required)",
     href,
   },
-  related:
-    kind === "algorithms"
+  related: [...new Set([
+    ...(kind === "algorithms"
       ? ["/algorithms", "/learn/tools/big-o", "/learn/examples"]
-      : ["/learn/data-structures", "/learn/examples"],
+      : ["/learn/data-structures", "/learn/examples"]),
+    ...(topicConnections[topic.id] ?? []),
+  ])],
 }));
 
 export const publicPages: PublicPage[] = [
   {
     path: "/",
     title:
-      "AlgoLoom — Interactive Code Visualizer, Algorithms & Coding Playground",
+      "AlgoLoom – Interactive Code & Algorithm Visualizer",
     heading: "AlgoLoom",
     description:
-      "Understand code with AlgoLoom. Explore interactive code execution, algorithm visualizations, data structures, online compilers, and developer tools through visual learning.",
+      "Visualize code execution, explore algorithms and master data structures with AlgoLoom's interactive coding playground, compilers and developer tools.",
     sections: answers,
   },
   {
     path: "/algorithms",
-    title: "Algorithm Visualizer: Sorting, Searching & More | AlgoLoom",
+    title: "AlgoLoom Algorithm Visualizer | Sorting, Search & Graphs",
     heading: "Algorithm Lab",
     description:
       "Step through sorting, searching, graphs, dynamic programming, greedy algorithms, and backtracking with AlgoLoom’s interactive Algorithm Lab.",
@@ -419,8 +449,20 @@ export const publicPages: PublicPage[] = [
   },
   ...guides,
   ...topics,
+  ...additionalGuides,
 ];
 export const publicPageByPath = new Map(publicPages.map((p) => [p.path, p]));
+
+// One hierarchy shared by visible navigation and structured data.
+export function pageBreadcrumbs(page: PublicPage) {
+  const paths = ["/"];
+  if (page.path.startsWith("/learn/")) paths.push("/learn");
+  if (page.path.startsWith("/learn/algorithms/")) paths.push("/algorithms");
+  if (page.path.startsWith("/learn/data-structures/")) paths.push("/learn/data-structures");
+  if (page.path.startsWith("/learn/tools/")) paths.push("/learn/developer-tools");
+  if (page.path !== "/") paths.push(page.path);
+  return paths.map((path) => ({ path, name: path === "/" ? BRAND.name : publicPageByPath.get(path)!.heading }));
+}
 export const privatePaths = [
   "/home",
   "/playground",
@@ -465,20 +507,27 @@ export function pageSchema(page: PublicPage) {
     {
       "@type": "WebSite",
       "@id": `${SITE_URL}/#website`,
-      name: "AlgoLoom",
+      name: BRAND.name,
+      // Google's documented domain fallback, not a keyword-stuffed alias.
+      alternateName: "algoloom-code.vercel.app",
       url: `${SITE_URL}/`,
+      description: publicPages[0].description,
+      publisher: { "@id": `${SITE_URL}/#creator` },
+      about: { "@id": `${SITE_URL}/#application` },
+      sameAs: SOURCE_URL,
       inLanguage: "en",
     },
     {
       "@type": "Person",
       "@id": `${SITE_URL}/#creator`,
-      name: "Pratik",
+      name: "Pratik Chandra Das",
       url: "https://github.com/pratikdas018",
+      sameAs: ["https://github.com/pratikdas018", "https://pratik-web.vercel.app/"],
     },
     {
       "@type": "WebApplication",
       "@id": `${SITE_URL}/#application`,
-      name: "AlgoLoom",
+      name: BRAND.name,
       url: `${SITE_URL}/`,
       applicationCategory: "DeveloperApplication",
       operatingSystem: "Web browser",
@@ -486,6 +535,7 @@ export function pageSchema(page: PublicPage) {
       creator: { "@id": `${SITE_URL}/#creator` },
       sameAs: SOURCE_URL,
       image: `${SITE_URL}/og-image.png`,
+      featureList: ["Recorded code execution", "Algorithm visualizations", "Data structure learning models", "Big-O Explorer", "JavaScript Regex Studio", "Bitwise Lab", "Heuristic Code Analyzer"],
     },
     {
       "@type": "WebPage",
@@ -494,36 +544,16 @@ export function pageSchema(page: PublicPage) {
       name: page.title,
       description: page.description,
       isPartOf: { "@id": `${SITE_URL}/#website` },
+      about: { "@id": `${SITE_URL}/#application` },
       inLanguage: "en",
     },
   ];
   if (page.path !== "/")
     graph.push({
       "@type": "BreadcrumbList",
-      itemListElement: [
-        {
-          "@type": "ListItem",
-          position: 1,
-          name: "AlgoLoom",
-          item: `${SITE_URL}/`,
-        },
-        ...(page.path.startsWith("/learn/")
-          ? [
-              {
-                "@type": "ListItem",
-                position: 2,
-                name: "Learning guides",
-                item: `${SITE_URL}/learn`,
-              },
-            ]
-          : []),
-        {
-          "@type": "ListItem",
-          position: page.path.startsWith("/learn/") ? 3 : 2,
-          name: page.heading,
-          item: url,
-        },
-      ],
+      itemListElement: pageBreadcrumbs(page).map((crumb, index) => ({
+        "@type": "ListItem", position: index + 1, name: crumb.name, item: SITE_URL + crumb.path,
+      })),
     });
   return { "@context": "https://schema.org", "@graph": graph };
 }

@@ -45,7 +45,7 @@ const preload =
           (m) => m.AlgorithmExplorerPage,
         )
       : publicEntry &&
-          (initialPath === "/learn" || initialPath.startsWith("/learn/"))
+          (initialPath === "/about" || initialPath === "/learn" || initialPath.startsWith("/learn/"))
         ? import("./seo/GuidePage").then((m) => m.GuidePage)
         : null;
 if (preload)
