@@ -2,7 +2,7 @@ import {
   algorithmTopics,
   structureTopics,
 } from "../features/visual-learning/catalog";
-import { getLabExample } from "../config/labExamples";
+import { getLabExample, labExampleLink } from "../config/labExamples";
 import { FACTORIAL_CODE } from "../config/playgroundLinks";
 import { BRAND } from "../brand";
 import { additionalGuides, topicConnections, workedExamples } from "./learningContent";
@@ -64,6 +64,7 @@ const guides: PublicPage[] = [
       "Explore AlgoLoom guides to code visualization, algorithms, data structures, developer tools, and runnable programming examples.",
     sections: answers,
     related: [
+      "/algorithms",
       "/learn/playground",
       "/learn/compiler",
       "/learn/data-structures",
@@ -405,6 +406,7 @@ const topics: PublicPage[] = [
             heading: "Try the JavaScript example",
             text: "Read the source, predict its output, then open the Playground to run it. The code is a small teaching example, not a production implementation.",
             code: getLabExample(topic.id)!.source,
+            links: [{ label: `Open ${topic.title} example in Playground (sign-in required)`, href: labExampleLink(topic.id) }],
           },
         ]
       : []),

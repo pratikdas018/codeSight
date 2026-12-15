@@ -8,6 +8,7 @@ import {
   pageSchema,
   SITE_URL,
 } from "../src/seo/catalog";
+import { parsePlaygroundLink } from "../src/config/playgroundLinks";
 
 test("public routes have unique, self-canonical metadata and substantive teaching content", () => {
   for (const key of ["path", "title", "description"] as const)
@@ -107,5 +108,20 @@ test("reported crawled pages include distinct explanations, examples, and valid 
     assert.ok(page.sections.some((section) => /example|worked|choose the tool|inspect both|recursion: factorial/i.test(section.heading)), path);
     assert.ok(page.sections.some((section) => section.code || section.table || section.items?.length), path);
     for (const related of page.related ?? []) assert.ok(publicPageByPath.has(related), `${path} → ${related}`);
+  }
+});
+
+test("reported discovered algorithm guides have specific worked examples and a public route from the learning hub", () => {
+  assert.ok(publicPageByPath.get("/learn")!.related!.includes("/algorithms"));
+  for (const id of ["bubble-sort", "fibonacci", "graph-dfs", "insertion-sort", "jump-search", "knapsack", "lcs", "merge-sort", "n-queens"]) {
+    const page = publicPageByPath.get(`/learn/algorithms/${id}`)!;
+    assert.ok(page.sections.some((s) => s.heading.startsWith("Worked example")), id);
+    assert.equal(page.action?.href, `/algorithms?algorithm=${id}`);
+    for (const section of page.sections) for (const link of section.links ?? []) {
+      if (link.href.startsWith("/playground?")) {
+        const parsed = parsePlaygroundLink(new URL(link.href, SITE_URL).search);
+        assert.equal(parsed.labExample?.source, section.code, id);
+      }
+    }
   }
 });
