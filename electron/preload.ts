@@ -109,7 +109,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     platform: process.platform,
     // npm_package_version belongs to the Electron npm process (41.3.0), not the AlgoLoom app.
     // The main process supplies the application release version explicitly.
-    version: process.env.CODESIGHT_APP_VERSION ?? "1.0.7",
+    version: process.env.CODESIGHT_APP_VERSION ?? "1.0.8",
     logging: {
       level: preloadLogLevel,
       verbose: verboseLoggingEnabled,

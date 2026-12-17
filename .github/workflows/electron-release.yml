@@ -38,8 +38,8 @@ jobs:
         with:
           name: electron-${{ matrix.os }}
           path: |
-            dist/*.exe
-            dist/*.dmg
-            dist/*.AppImage
-            dist/latest*.yml
-            dist/*.blockmap
+            release/*.exe
+            release/*.dmg
+            release/*.AppImage
+            release/latest*.yml
+            release/*.blockmap

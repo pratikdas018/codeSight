@@ -1,6 +1,6 @@
 {
   "name": "codesight",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "private": true,
   "description": "AlgoLoom interactive programming education and developer productivity platform",
   "main": "electron/dist/main.js",

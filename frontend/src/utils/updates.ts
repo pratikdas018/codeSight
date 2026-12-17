@@ -28,7 +28,7 @@ export interface UpdateState {
 }
 
 export const defaultDesktopUpdateState: UpdateState = {
-  currentVersion: "1.0.7",
+  currentVersion: "1.0.8",
   latestVersion: null,
   releaseName: null,
   releaseDate: null,

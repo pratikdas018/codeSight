@@ -1856,7 +1856,7 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
         userId: user?.id ?? null,
         context: {
           appVersion: isDesktop
-            ? (window.electronAPI?.env.version ?? "1.0.7")
+            ? (window.electronAPI?.env.version ?? "1.0.8")
             : "web-preview",
           currentLine: activeLineNumber,
           environment: isDesktop ? "desktop" : "web",
