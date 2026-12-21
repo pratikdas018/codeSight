@@ -471,8 +471,8 @@ export const fetchSystemHealthSnapshot = async (): Promise<SystemHealthSnapshot>
       backendConnection: "online",
       executorMode: health.executorMode,
       executionProvider: health.executionProvider,
-      runtimeInstalledCount: health.runtimeManager.installedCount,
-      runtimeMissingCount: health.runtimeManager.missingCount,
+      runtimeInstalledCount: health.runtimeManager?.installedCount ?? 0,
+      runtimeMissingCount: health.runtimeManager?.missingCount ?? 0,
       rendererOnline: navigator.onLine,
     };
   } catch {

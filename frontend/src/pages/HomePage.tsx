@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   startTransition,
   useDeferredValue,
   useEffect,
@@ -8,7 +10,9 @@ import {
   useState,
 } from "react";
 import { MotionConfig } from "framer-motion";
-import Editor, { type OnMount } from "@monaco-editor/react";
+import type { OnMount } from "@monaco-editor/react";
+import { WorkspaceSkeleton } from "../components/WorkspaceSkeleton";
+const Editor = lazy(() => import("../editor/WorkspaceEditor"));
 import type * as Monaco from "monaco-editor";
 import { useLocation, useNavigate } from "react-router-dom";
 import { FeedbackPanel } from "../components/FeedbackPanel";
@@ -43,8 +47,10 @@ import {
   executeCodeRequest,
   fetchRuntimeHealth,
   fetchRuntimeManager,
+  backendReadiness,
   type RuntimeManagerSnapshot,
 } from "../utils/api";
+import type { ConnectionState } from "../utils/backendReadiness";
 import type { ExecutionTrace } from "../engine/types";
 import { normalizeAuthEmail, validateEmailAddress } from "../utils/auth";
 import type {
@@ -65,7 +71,6 @@ import { createExecutionClassroomFrame } from "../visualization/executionClassro
 import type { BrandTheme } from "../brand";
 import { useTheme } from "../context/ThemeContext";
 import { FACTORIAL_CODE, parsePlaygroundLink } from "../config/playgroundLinks";
-import "../editor/setup";
 import "../styles/workspace-fonts.css";
 import { PlaygroundShell } from "../playground/PlaygroundShell";
 import {
@@ -376,6 +381,20 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
     !isDirty ||
     window.confirm("You have unsaved changes. Replace the current program?");
   const executionInFlight = useRef(false);
+  const pendingRun = useRef<AbortController | null>(null);
+  const [connectionState, setConnectionState] = useState<ConnectionState | "executing" | "execution-failed">("checking");
+  const [connectionMessage, setConnectionMessage] = useState("");
+  useEffect(() => () => pendingRun.current?.abort(), []);
+  useEffect(() => {
+    const controller = new AbortController();
+    void backendReadiness.ensure(language, controller.signal, state => {
+      setConnectionState(state);
+      if (state === "runtime-ready") setRuntimeHealth(current => ({ ...current, connection: "online" }));
+    }).catch(error => {
+      if (!controller.signal.aborted) setConnectionMessage(error.message);
+    });
+    return () => controller.abort();
+  }, [language]);
   const saveInFlight = useRef(false);
   const documentGeneration = useRef(0);
   const [programInput, setProgramInput] = useState("");
@@ -506,17 +525,18 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
 
   useEffect(() => {
     let isMounted = true;
+    const controller = new AbortController();
 
     const loadRuntimeHealth = async () => {
       try {
-        const health = await fetchRuntimeHealth();
+        const health = await fetchRuntimeHealth(controller.signal);
 
         if (!isMounted) {
           return;
         }
 
         setRuntimeHealth({
-          connection: "online",
+          connection: health.executionEnabled ? "online" : "offline",
           executorMode: health.executorMode,
           executionProvider: health.executionProvider,
           runtimeManager: health.runtimeManager,
@@ -526,7 +546,7 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
           return;
         }
 
-        rendererLogger.debug("Runtime health polling failed.", {
+        rendererLogger.debug("Runtime health check failed.", {
           backendUrl: window.electronAPI?.env.backendUrl ?? "",
         });
 
@@ -538,13 +558,9 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
     };
 
     void loadRuntimeHealth();
-    const poller = window.setInterval(() => {
-      void loadRuntimeHealth();
-    }, 30_000);
-
     return () => {
       isMounted = false;
-      window.clearInterval(poller);
+      controller.abort();
     };
   }, []);
 
@@ -1296,6 +1312,9 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
     // immediately after an edit cannot run a previous React render's source.
     const executionCode = editorRef.current?.getValue() ?? code;
     executionInFlight.current = true;
+    const controller = new AbortController();
+    pendingRun.current = controller;
+    setConnectionMessage("");
     const requestDocument = documentGeneration.current;
 
     stopPlayback();
@@ -1306,9 +1325,11 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
         executionCode,
         language,
         programInput,
+        { signal: controller.signal, onState: setConnectionState },
       );
       if (requestDocument !== documentGeneration.current) return;
       validateRuntimeTrace(rawTrace);
+      setConnectionState(rawTrace.status === "completed" ? "runtime-ready" : "execution-failed");
       const nextTrace = normalizeTracePayload(rawTrace);
       setExecutedDocument({ code: executionCode, language });
       logExecutionTrace(nextTrace, {
@@ -1431,6 +1452,12 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
       }
     } catch (error) {
       if (requestDocument !== documentGeneration.current) return;
+      if (controller.signal.aborted) {
+        setConnectionMessage("Waiting cancelled. Your code is unchanged.");
+        setConnectionState("unavailable");
+        return;
+      }
+      setConnectionMessage(error instanceof Error ? error.message : "Execution failed.");
       const message =
         error instanceof Error ? error.message : "Unable to execute code.";
       rendererLogger.error("Run request failed in the renderer.", error, {
@@ -1455,6 +1482,7 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
         message,
       });
     } finally {
+      pendingRun.current = null;
       executionInFlight.current = false;
       setIsExecuting(false);
     }
@@ -1985,6 +2013,9 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
     (item) => item.id === runtimeIds[language],
   );
   const runtimeLabel =
+    connectionState === "unavailable" || connectionState === "failed" ? "Runtime unavailable" :
+    connectionState === "checking" || connectionState === "connecting" || connectionState === "runtime-initializing" ? "Connecting to runtime" :
+    connectionState === "runtime-ready" ? (selectedRuntime ? languageLabels[language] + (selectedRuntime.installed ? " ready" : " unavailable") : "Runtime ready") :
     runtimeHealth.connection === "checking"
       ? "Checking runtimes"
       : runtimeHealth.connection === "offline"
@@ -2245,6 +2276,10 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
   );
   return (
     <>
+      {connectionState !== "runtime-ready" && <div role="status" className="flex flex-wrap items-center gap-3 bg-[var(--cs-surface)] px-4 py-2 text-sm text-[var(--cs-text)]">
+        <span>{connectionMessage || ({ checking: "Checking connection…", connecting: "Connecting to the execution service. It may be waking up…", "backend-ready": "Backend connected.", "runtime-initializing": "Waiting for the runtime…", executing: "Running code…", unavailable: "Runtime temporarily unavailable.", failed: "Connection failed. Retry when ready.", "execution-failed": "Execution failed. See the console for details." }[connectionState])}</span>
+        {isExecuting && connectionState !== "executing" ? <button type="button" className="underline" onClick={() => pendingRun.current?.abort()}>Cancel waiting</button> : !isExecuting && connectionState === "failed" ? <button type="button" className="underline" onClick={() => { setConnectionMessage(""); void runCode(); }}>Retry Run</button> : null}
+      </div>}
       <PlaygroundShell
         userId={user?.id ?? "guest"}
         title={title}
@@ -2368,6 +2403,7 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
         ]}
         editorRef={editorRef}
         renderEditor={(preferences) => (
+          <Suspense fallback={<WorkspaceSkeleton />}>
           <Editor
             beforeMount={registerStudioThemes}
             height="100%"
@@ -2402,6 +2438,7 @@ const HomePageContent = ({ onGlobalNotice }: HomePageProps) => {
               bracketPairColorization: { enabled: true },
             }}
           />
+          </Suspense>
         )}
       />
       <HelpPanel open={isHelpOpen} onClose={closeWorkspacePanels} />

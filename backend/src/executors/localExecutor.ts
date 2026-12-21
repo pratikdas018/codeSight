@@ -167,7 +167,7 @@ const ensureWorkspace = async (
   const workspaceDir = path.join(os.tmpdir(), prefix, randomUUID());
   const filePath = path.join(workspaceDir, fileName);
 
-  await fs.mkdir(path.dirname(filePath), { recursive: true });
+  await fs.mkdir(path.dirname(filePath), { recursive: true, mode: 0o700 });
   await fs.writeFile(filePath, code, "utf8");
 
   return {

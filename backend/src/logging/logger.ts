@@ -259,8 +259,15 @@ export const createStructuredLogger = ({
         ...(context.details ?? {}),
       },
     }, error);
-    emitConsoleLog(entry);
-    writeOptionalFileLog(entry);
+    // Returned traces may contain program output; server logs must not.
+    const serverEntry: ExecutionLogEntry = {
+      timestamp: entry.timestamp, level: entry.level, scope: entry.scope,
+      message: "Execution diagnostic", phase: entry.phase, language: entry.language,
+      executionId: entry.executionId, durationMs: entry.durationMs,
+      exitCode: entry.exitCode,
+    };
+    emitConsoleLog(serverEntry);
+    writeOptionalFileLog(serverEntry);
     pushTraceLog(trace, entry);
     return entry;
   };

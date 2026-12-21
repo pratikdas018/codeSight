@@ -5,6 +5,7 @@ import { Menu, PanelLeftClose, PanelLeftOpen, Pin, PinOff, Shield, X, LayoutDash
 import { CodeSightLogo } from '../CodeSightLogo';
 import { platformNavigation } from '../../platform/navigation';
 import './platform-sidebar.css';
+import { prefetchRoute } from '../../utils/routePrefetch';
 
 const STORAGE_KEY = 'algoloom:platform-sidebar:pinned:v1';
 function readPinned() { try { return localStorage.getItem(STORAGE_KEY) === 'true'; } catch { return false; } }
@@ -32,7 +33,7 @@ export function PlatformSidebar({isAdmin=false}:{isAdmin?:boolean}) {
   ] : [{id:'admin',href:'/admin',label:'Admin',description:'Administration',icon:Shield,group:'Administration' as const}];
   const items=[...platformNavigation,...(isAdmin?adminItems:[])];
   const groups=Array.from(new Set(items.map(item=>item.group)));
-  const navigation=(mobile:boolean)=><nav className="smart-sidebar-nav" aria-label={mobile?'Mobile platform navigation':'Platform navigation'}>{groups.map(group=><div key={group} className="smart-sidebar-group"><div className="smart-sidebar-group-title">{group}</div>{items.filter(item=>item.group===group).map(item=><NavLink key={item.id} to={item.href} end={item.href==='/home'||item.href==='/playground'||item.href==='/admin'} title={!mobile&&!expanded?item.label:undefined} aria-label={item.label} onClick={e=>{if(!canLeave(e,location.pathname,item.href)){e.preventDefault();return;}setDrawer(false);}} className={({isActive})=>`smart-sidebar-link ${isActive?'is-active':''}`}><span className="smart-sidebar-icon"><item.icon size={19}/></span><span className="smart-sidebar-label">{item.label}</span></NavLink>)}</div>)}</nav>;
+  const navigation=(mobile:boolean)=><nav className="smart-sidebar-nav" aria-label={mobile?'Mobile platform navigation':'Platform navigation'}>{groups.map(group=><div key={group} className="smart-sidebar-group"><div className="smart-sidebar-group-title">{group}</div>{items.filter(item=>item.group===group).map(item=><NavLink key={item.id} to={item.href} onPointerEnter={() => prefetchRoute(item.href)} onFocus={() => prefetchRoute(item.href)} end={item.href==='/home'||item.href==='/playground'||item.href==='/admin'} title={!mobile&&!expanded?item.label:undefined} aria-label={item.label} onClick={e=>{if(!canLeave(e,location.pathname,item.href)){e.preventDefault();return;}setDrawer(false);}} className={({isActive})=>`smart-sidebar-link ${isActive?'is-active':''}`}><span className="smart-sidebar-icon"><item.icon size={19}/></span><span className="smart-sidebar-label">{item.label}</span></NavLink>)}</div>)}</nav>;
   return <>
     <div className={`smart-sidebar-slot ${pinned?'is-pinned':''}`}>
       <aside className={`smart-sidebar ${expanded?'is-expanded':''}`} onKeyDown={e=>{if(e.key==="Escape"&&!pinned){setHovered(false);setManual(false);(e.target as HTMLElement).blur();}}} onPointerEnter={e=>{if(e.pointerType==='mouse')enter();}} onPointerLeave={e=>{if(e.pointerType==='mouse')leave();}} onFocusCapture={e=>{if ((e.target as HTMLElement).matches(":focus-visible")) setHovered(true);}} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))leave();}}>

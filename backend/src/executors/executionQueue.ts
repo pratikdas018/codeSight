@@ -3,6 +3,8 @@ interface QueueTask {
   run: (queueTimeMs: number) => Promise<unknown>;
   resolve: (value: unknown) => void;
   reject: (reason?: unknown) => void;
+  signal?: AbortSignal;
+  cancel?: () => void;
 }
 
 export class ExecutionQueueFullError extends Error {
@@ -35,18 +37,27 @@ export class ExecutionQueue {
     return this.pending.length;
   }
 
-  async enqueue<T>(run: (queueTimeMs: number) => Promise<T>): Promise<T> {
+  async enqueue<T>(run: (queueTimeMs: number) => Promise<T>, signal?: AbortSignal): Promise<T> {
+    signal?.throwIfAborted();
     if (this.pending.length >= this.depthLimit) {
       throw new ExecutionQueueFullError();
     }
 
     return new Promise<T>((resolve, reject) => {
-      this.pending.push({
+      const task: QueueTask = {
         enqueuedAt: Date.now(),
         run,
         resolve: (value) => resolve(value as T),
         reject,
-      });
+        signal,
+      };
+      task.cancel = () => {
+        const index = this.pending.indexOf(task);
+        if (index >= 0) this.pending.splice(index, 1);
+        reject(new DOMException("Execution cancelled", "AbortError"));
+      };
+      signal?.addEventListener("abort", task.cancel, { once: true });
+      this.pending.push(task);
       this.drain();
     });
   }
@@ -60,6 +71,7 @@ export class ExecutionQueue {
       }
 
       this.activeCount += 1;
+      if (task.cancel) task.signal?.removeEventListener("abort", task.cancel);
       void task
         .run(Date.now() - task.enqueuedAt)
         .then(task.resolve)

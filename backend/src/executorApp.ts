@@ -1,4 +1,6 @@
 import compression from "compression";
+import { timingSafeEqual } from "node:crypto";
+import { ExecutionUnavailableError } from "./services/executionPolicy";
 import express from "express";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
@@ -16,12 +18,15 @@ import {
 } from "./types/execution";
 
 const executorApp = express();
-primeRuntimeManagerSnapshot();
+// This legacy service runs user code as host processes. It is confined to local
+// development; production deployments must use an independently isolated executor.
+if (!env.isProduction && !process.env.RENDER) primeRuntimeManagerSnapshot();
 
 executorApp.disable("x-powered-by");
 executorApp.set("trust proxy", env.trustProxy);
 executorApp.use(
   pinoHttp({
+    redact: ["req.headers.authorization", "req.headers.cookie", "req.headers.x-executor-token"],
     level: env.logLevel,
     quietReqLogger: !env.isProduction,
   }),
@@ -55,7 +60,8 @@ executorApp.use((request, response, next) => {
   if (
     typeof token !== "string" ||
     !env.executorSharedSecret ||
-    token !== env.executorSharedSecret
+    Buffer.byteLength(token) !== Buffer.byteLength(env.executorSharedSecret) ||
+    !timingSafeEqual(Buffer.from(token), Buffer.from(env.executorSharedSecret))
   ) {
     return response.status(401).json({ message: "Unauthorized executor request." });
   }
@@ -64,6 +70,13 @@ executorApp.use((request, response, next) => {
 });
 
 executorApp.post("/internal/execute", async (request, response) => {
+  if (!request.body || typeof request.body.code !== "string" || typeof request.body.language !== "string" ||
+      (request.body.stdin !== undefined && typeof request.body.stdin !== "string")) {
+    return response.status(400).json({ message: "Code, language and program input must be strings." });
+  }
+  if (Buffer.byteLength(request.body.code) > env.maxCodeBytes || Buffer.byteLength(request.body.stdin ?? "") > env.maxStdinBytes) {
+    return response.status(413).json({ message: "Execution input exceeds the configured limit." });
+  }
   const code = String(request.body.code ?? "");
   const language = String(request.body.language ?? "").trim().toLowerCase();
   const stdin = String(request.body.stdin ?? "");
@@ -101,9 +114,19 @@ executorApp.post("/internal/execute", async (request, response) => {
     logger.runtime("Accepted internal executor request.", {
       language,
     });
-    const result = await executeCodeDirect(code, language, stdin);
+    const controller = new AbortController();
+    const cancel = () => { if (!response.writableEnded) controller.abort(); };
+    response.once("close", cancel);
+    let result;
+    try { result = await executeCodeDirect(code, language, stdin, controller.signal); }
+    finally { response.off("close", cancel); }
+    if (response.destroyed) return;
     return response.json(result);
   } catch (error) {
+    if (response.destroyed) return;
+    if (error instanceof ExecutionUnavailableError) {
+      return response.status(503).json({ message: error.message, code: "EXECUTION_DISABLED" });
+    }
     const message =
       error instanceof Error
         ? error.message

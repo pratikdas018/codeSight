@@ -3,13 +3,17 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { CodeSightLogo } from "../CodeSightLogo";
 import { platformNavigationById, type PlatformModuleId } from "../../platform/navigation";
 import { ThemeSwitcher } from "../ThemeSwitcher";
+import { Suspense } from "react";
+import { WorkspaceSkeleton } from "../WorkspaceSkeleton";
+import { ErrorBoundary } from "../ErrorBoundary";
 
 export const PlatformShell = () => {
   const location = useLocation();
   const current = Object.values(platformNavigationById).find((item) => item.href === location.pathname);
+  const content = <ErrorBoundary key={location.pathname}><Suspense fallback={<WorkspaceSkeleton />}><Outlet /></Suspense></ErrorBoundary>;
 
   // Labs own compact workspace chrome; other platform pages keep this shell.
-  if (location.pathname === '/algorithms' || location.pathname === '/data-structures' || location.pathname === '/tools') return <Outlet />;
+  if (location.pathname === '/algorithms' || location.pathname === '/data-structures' || location.pathname === '/tools') return content;
 
   return (
     <div className="min-h-screen bg-[var(--cs-background)] text-[var(--cs-text)] lg:flex">
@@ -25,7 +29,7 @@ export const PlatformShell = () => {
             <div className="flex items-center gap-3"><ThemeSwitcher /><Link to="/playground" className="shrink-0 rounded-lg border border-[var(--cs-border)] px-3 py-2 text-xs font-medium text-[var(--cs-text-muted)] transition hover:border-[var(--cs-primary)] hover:text-[var(--cs-text)]">Open Playground</Link></div>
           </div>
         </header>
-        <main className="cs-page-content mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-10"><Outlet /></main>
+        <main className="cs-page-content mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-10">{content}</main>
       </div>
     </div>
   );

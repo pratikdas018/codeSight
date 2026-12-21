@@ -7,13 +7,14 @@ interface ErrorBoundaryProps extends PropsWithChildren {
 
 interface ErrorBoundaryState {
   hasError: boolean;
+  chunkError?: boolean;
 }
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = { hasError: false };
 
-  static getDerivedStateFromError(): ErrorBoundaryState {
-    return { hasError: true };
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, chunkError: /dynamically imported|Loading chunk|module script|ChunkLoadError/i.test(error.message) };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
@@ -36,7 +37,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             AlgoLoom needs to restart this view.
           </h1>
           <p className="mt-4 text-sm leading-7 text-[var(--cs-text-muted)]">
-            The workspace encountered an unexpected display error. Your saved snippets and account data are not removed.
+            {this.state.chunkError ? "This view could not load. Check your connection, then reload to get the current version. Unsaved edits may be lost when reloading." : "The workspace encountered an unexpected display error. Your saved snippets and account data are not removed."}
           </p>
           <button
             type="button"

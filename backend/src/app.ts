@@ -6,17 +6,20 @@ import helmet from "helmet";
 import pinoHttp from "pino-http";
 import { env } from "./config/env";
 import executionRoutes from "./routes/executionRoutes";
+import { executionReadiness } from "./services/readinessService";
+import { executionAvailable } from "./services/executionPolicy";
+import { isSupportedLanguage } from "./types/execution";
 import {
   getRuntimeManagerSnapshot,
   primeRuntimeManagerSnapshot,
 } from "./services/runtimeManagerService";
 
 const app = express();
-primeRuntimeManagerSnapshot();
+if (executionAvailable() && env.executorMode === "local") primeRuntimeManagerSnapshot();
 
 const isOriginAllowed = (origin?: string) =>
   !origin ||
-  env.frontendOrigins.length === 0 ||
+  (!env.isProduction && env.frontendOrigins.length === 0 && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) ||
   env.frontendOrigins.includes(origin);
 
 const corsOptions: cors.CorsOptions = {
@@ -53,6 +56,7 @@ app.disable("x-powered-by");
 app.set("trust proxy", env.trustProxy);
 app.use(
   pinoHttp({
+    redact: ["req.headers.authorization", "req.headers.cookie", "req.headers.x-executor-token", "req.headers.referer"],
     level: env.logLevel,
     quietReqLogger: !env.isProduction,
   }),
@@ -76,13 +80,14 @@ app.use(express.json({ limit: env.bodyLimit }));
 
 app.get("/health", async (_request, response, next) => {
   try {
-    const runtimeManager = await getRuntimeManagerSnapshot();
+    const runtimeManager = env.executorMode === "remote" || !executionAvailable() ? null : await getRuntimeManagerSnapshot();
 
     response.json({
       status: "ok",
       service: "api",
       executorMode: env.executorMode,
       executionProvider: env.executionProvider,
+      executionEnabled: executionAvailable(),
       runtimeManager,
     });
   } catch (error) {
@@ -94,13 +99,14 @@ app.get("/live", (_request, response) => {
   response.json({ status: "ok", service: "api" });
 });
 
-app.get("/ready", async (_request, response) => {
-  try {
-    await getRuntimeManagerSnapshot();
-    response.json({ status: "ready", service: "api" });
-  } catch {
-    response.status(503).json({ status: "not_ready", service: "api" });
+app.get("/ready", async (request, response) => {
+  const language = request.query.language;
+  if (language !== undefined && (typeof language !== "string" || !isSupportedLanguage(language))) {
+    return response.status(400).json({ message: "Unsupported language." });
   }
+  const readiness = await executionReadiness(language);
+  response.setHeader("Cache-Control", "no-store");
+  return response.status(readiness.status === "ready" ? 200 : 503).json(readiness);
 });
 
 app.get("/runtimes", async (request, response, next) => {
