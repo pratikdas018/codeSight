@@ -5,6 +5,8 @@ import { executionInfrastructureConfig } from "../executors/languageConfigs";
 import { createStructuredLogger } from "../logging/logger";
 import { executeLocally } from "../executors/localExecutor";
 import { executeRemotely } from "./remoteExecutorService";
+import { requireExecutionAvailable } from "./executionPolicy";
+import { executionContext } from "../executors/executionContext";
 
 const executionQueue = new ExecutionQueue(
   executionInfrastructureConfig.queueConcurrency,
@@ -15,7 +17,9 @@ export const executeCodeDirect = async (
   code: string,
   language: SupportedLanguage,
   stdin = "",
+  signal?: AbortSignal,
 ): Promise<ExecutionTrace> => {
+  requireExecutionAvailable(true);
   return executionQueue.enqueue(async (queueTimeMs) => {
     const logger = createStructuredLogger({
       scope: "EXECUTION_SERVICE",
@@ -34,7 +38,7 @@ export const executeCodeDirect = async (
     });
 
     try {
-      const trace = await executeLocally(code, language, stdin, queueTimeMs);
+      const trace = await executionContext.run(signal ?? new AbortController().signal, () => executeLocally(code, language, stdin, queueTimeMs));
       logger.runtime("Execution request completed.", {
         phase: trace.failurePhase ?? "system",
         durationMs: trace.executionTime,
@@ -51,17 +55,19 @@ export const executeCodeDirect = async (
       });
       throw error;
     }
-  });
+  }, signal);
 };
 
 export const executeCode = async (
   code: string,
   language: SupportedLanguage,
   stdin = "",
+  signal?: AbortSignal,
 ): Promise<ExecutionTrace> => {
   if (env.executorMode === "remote") {
-    return executeRemotely(code, language, stdin);
+    requireExecutionAvailable();
+    return executionQueue.enqueue(() => executeRemotely(code, language, stdin, signal), signal);
   }
 
-  return executeCodeDirect(code, language, stdin);
+  return executeCodeDirect(code, language, stdin, signal);
 };

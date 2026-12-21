@@ -123,6 +123,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   },
   runCode: (payload: { code: string; language: SupportedLanguage; stdin?: string }) =>
     ipcRenderer.invoke("desktop:run-code", payload),
+  backendStatus: (path: string) => ipcRenderer.invoke("desktop:backend-status", path),
   openFile: (filePath?: string | null) =>
     ipcRenderer.invoke("desktop:open-file", { filePath }),
   saveFile: (payload: {

@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { executionContext } from "./executionContext";
 import { performance } from "node:perf_hooks";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import type { StructuredLogger } from "../logging/logger";
@@ -78,8 +79,10 @@ const forceKillProcessTree = (
         stdio: "ignore",
       });
       killer.once("error", (error) => {
+        child.kill();
         logger?.warn("Failed to force-kill child process tree on Windows.", context, error);
       });
+      killer.once("exit", (code) => { if (code !== 0) child.kill(); });
       return;
     }
 
@@ -98,6 +101,8 @@ export const runCommandWithLimits = (
   options: RunCommandWithLimitsOptions,
 ): Promise<RunCommandWithLimitsResult> =>
   new Promise((resolve, reject) => {
+    const signal = executionContext.getStore();
+    signal?.throwIfAborted();
     const startedAt = performance.now();
     options.logger?.runtime("Spawning child process.", {
       phase: options.phase,
@@ -117,6 +122,9 @@ export const runCommandWithLimits = (
       windowsHide: true,
       stdio: ["pipe", "pipe", "pipe"],
     });
+    const cancel = () => forceKillProcessTree(child);
+    signal?.addEventListener("abort", cancel, { once: true });
+    if (signal?.aborted) cancel();
 
     let stdout = "";
     let stderr = "";
@@ -125,17 +133,9 @@ export const runCommandWithLimits = (
     let timedOut = false;
     let outputLimitExceeded = false;
     let finished = false;
-    let forceKillHandle: NodeJS.Timeout | null = null;
 
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");
-
-    const cleanupForceKill = () => {
-      if (forceKillHandle) {
-        clearTimeout(forceKillHandle);
-        forceKillHandle = null;
-      }
-    };
 
     const finalize = (result: Omit<RunCommandWithLimitsResult, "durationMs">) => {
       if (finished) {
@@ -143,7 +143,7 @@ export const runCommandWithLimits = (
       }
 
       finished = true;
-      cleanupForceKill();
+      signal?.removeEventListener("abort", cancel);
       resolve({
         ...result,
         durationMs: Math.round(performance.now() - startedAt),
@@ -154,34 +154,8 @@ export const runCommandWithLimits = (
       if (finished || child.killed) {
         return;
       }
-
-      try {
-        if (process.platform === "win32") {
-          child.kill();
-        } else {
-          child.kill("SIGTERM");
-        }
-      } catch (error) {
-        options.logger?.warn("Failed to request child process termination.", {
-          phase: options.phase,
-          language: options.language,
-          command: [options.command, ...options.args].join(" "),
-          filePath: options.filePath,
-          details: {
-            reason,
-          },
-        }, error);
-      }
-
-      cleanupForceKill();
-      forceKillHandle = setTimeout(() => {
-        forceKillProcessTree(child, options.logger, {
-          phase: options.phase,
-          language: options.language,
-          command: [options.command, ...options.args].join(" "),
-          filePath: options.filePath,
-        });
-      }, 750);
+      // Kill the tree before its root exits; killing the root first can orphan children.
+      forceKillProcessTree(child, options.logger, { phase: options.phase, language: options.language });
     };
 
     const stopForBufferLimit = () => {
@@ -207,7 +181,8 @@ export const runCommandWithLimits = (
     };
 
     child.stdout.on("data", (chunk: string) => {
-      stdout += chunk;
+      if (outputLimitExceeded) return;
+      stdout += Buffer.from(chunk).subarray(0, Math.max(0, options.outputLimitBytes - stdoutLength - stderrLength)).toString("utf8");
       stdoutLength += Buffer.byteLength(chunk);
 
       if (stdoutLength + stderrLength > options.outputLimitBytes) {
@@ -216,7 +191,8 @@ export const runCommandWithLimits = (
     });
 
     child.stderr.on("data", (chunk: string) => {
-      stderr += chunk;
+      if (outputLimitExceeded) return;
+      stderr += Buffer.from(chunk).subarray(0, Math.max(0, options.outputLimitBytes - stdoutLength - stderrLength)).toString("utf8");
       stderrLength += Buffer.byteLength(chunk);
 
       if (stdoutLength + stderrLength > options.outputLimitBytes) {
@@ -242,8 +218,8 @@ export const runCommandWithLimits = (
     }, options.timeoutMs);
 
     child.once("error", (error) => {
+      signal?.removeEventListener("abort", cancel);
       clearTimeout(timeoutHandle);
-      cleanupForceKill();
       options.logger?.error("Child process failed to spawn.", error, {
         phase: options.phase,
         language: options.language,
@@ -275,8 +251,9 @@ export const runCommandWithLimits = (
     child.stdin.end();
 
     child.once("close", (code, signal) => {
+      // Reap descendants even if the parent exits before the timeout.
+      forceKillProcessTree(child);
       clearTimeout(timeoutHandle);
-       cleanupForceKill();
       options.logger?.runtime("Child process finished.", {
         phase: options.phase,
         language: options.language,

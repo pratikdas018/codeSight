@@ -21,9 +21,10 @@ import {
   Star,
 } from "lucide-react";
 import { ThemeSwitcher } from "../../components/ThemeSwitcher";
-import { BigOExplorer } from "./BigOExplorer";
-import { RegexStudio } from "./RegexStudio";
-import { BitwiseLab } from "./BitwiseLab";
+import { WorkspaceSkeleton } from "../../components/WorkspaceSkeleton";
+const BigOExplorer = lazy(() => import("./BigOExplorer").then(m => ({ default: m.BigOExplorer })));
+const RegexStudio = lazy(() => import("./RegexStudio").then(m => ({ default: m.RegexStudio })));
+const BitwiseLab = lazy(() => import("./BitwiseLab").then(m => ({ default: m.BitwiseLab })));
 import type { GrowthId } from "./math";
 import "./dev-studio.css";
 const Analyzer = lazy(() =>
@@ -291,17 +292,19 @@ export function DevStudio() {
               positions.current[active] = e.currentTarget.scrollTop;
             }}
           >
-            <div hidden={active !== "big-o"}>
+            {(visited.has("big-o") || active === "big-o") && <div hidden={active !== "big-o"}>
+              <Suspense fallback={<WorkspaceSkeleton />}>
               <BigOExplorer active={active === "big-o"} requested={growth} />
-            </div>
+              </Suspense>
+            </div>}
             {(visited.has("regex") || active === "regex") && (
               <div hidden={active !== "regex"}>
-                <RegexStudio active={active === "regex"} />
+                <Suspense fallback={<WorkspaceSkeleton />}><RegexStudio active={active === "regex"} /></Suspense>
               </div>
             )}
             {(visited.has("bits") || active === "bits") && (
               <div hidden={active !== "bits"}>
-                <BitwiseLab />
+                <Suspense fallback={<WorkspaceSkeleton />}><BitwiseLab /></Suspense>
               </div>
             )}
             {(visited.has("complexity") || active === "complexity") && (

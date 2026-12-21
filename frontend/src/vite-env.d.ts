@@ -76,6 +76,7 @@ interface SystemLogEntry {
 
 interface Window {
   electronAPI?: {
+    backendStatus?: (path: string) => Promise<{ status: number; body: string; contentType: string }>;
     env: {
       isElectron: boolean;
       backendUrl: string;

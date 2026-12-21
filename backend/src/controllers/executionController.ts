@@ -3,6 +3,7 @@ import { createStructuredLogger } from "../logging/logger";
 import { executeCode } from "../services/executeService";
 import { ExecutionQueueFullError } from "../executors/executionQueue";
 import { env } from "../config/env";
+import { ExecutionUnavailableError } from "../services/executionPolicy";
 import {
   createEmptyExecutionTrace,
   isSupportedLanguage,
@@ -10,6 +11,10 @@ import {
 } from "../types/execution";
 
 export const execute = async (request: Request, response: Response) => {
+  if (!request.body || typeof request.body.code !== "string" || typeof request.body.language !== "string" ||
+      (request.body.stdin !== undefined && typeof request.body.stdin !== "string")) {
+    return response.status(400).json({ message: "Code, language and program input must be strings." });
+  }
   const code = String(request.body.code ?? "");
   const language = String(request.body.language ?? "").trim().toLowerCase();
   const stdin = String(request.body.stdin ?? "");
@@ -59,9 +64,19 @@ export const execute = async (request: Request, response: Response) => {
     logger.runtime("Accepted execution request.", {
       language,
     });
-    const result = await executeCode(code, language, stdin);
+    const controller = new AbortController();
+    const cancel = () => { if (!response.writableEnded) controller.abort(); };
+    response.once("close", cancel);
+    let result;
+    try { result = await executeCode(code, language, stdin, controller.signal); }
+    finally { response.off("close", cancel); }
+    if (response.destroyed) return;
     return response.json(result);
   } catch (error) {
+    if (response.destroyed) return;
+    if (error instanceof ExecutionUnavailableError) {
+      return response.status(503).json({ message: error.message, code: "EXECUTION_DISABLED" });
+    }
     if (error instanceof ExecutionQueueFullError) {
       response.setHeader("Retry-After", "5");
       return response.status(429).json({ message: error.message });

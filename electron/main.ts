@@ -379,7 +379,7 @@ const buildDesktopEnvironment = () => {
     ...process.env,
     NODE_ENV: "production",
     PORT: String(productionBackendPort),
-    EXECUTOR_MODE: "local",
+    EXECUTOR_MODE: process.env.REMOTE_EXECUTOR_URL || process.env.CODESIGHT_DESKTOP_REMOTE_EXECUTOR_URL ? "remote" : "local",
     EXECUTION_PROVIDER: "local",
     CODESIGHT_BACKEND_URL: `http://127.0.0.1:${productionBackendPort}`,
     REMOTE_EXECUTOR_URL:
@@ -615,6 +615,7 @@ const invokeBackend = async <T>(pathname: string, payload?: unknown) => {
       method: payload ? "POST" : "GET",
       headers: payload ? { "Content-Type": "application/json" } : undefined,
       body: payload ? JSON.stringify(payload) : undefined,
+      signal: AbortSignal.timeout(60_000),
     });
 
     const data = (await response.json().catch(() => ({}))) as T & {
@@ -1115,6 +1116,16 @@ const buildMenu = async () => {
 handleIpc("desktop:run-code", async (_event, payload) =>
   invokeBackend("/execute", payload as DesktopRunPayload),
 );
+handleIpc("desktop:backend-status", async (_event, input) => {
+  const pathname = String(input);
+  if (!/^\/(health|runtimes(?:\?refresh=1)?|ready\?language=(javascript|python|java|c|cpp))$/.test(pathname)) {
+    throw new Error("Unsupported status request.");
+  }
+  const response = await fetch(`${getBackendUrl()}${pathname}`, { signal: AbortSignal.timeout(10_000), redirect: "error" });
+  const body = await response.text();
+  if (body.length > 64 * 1024) throw new Error("Status response is too large.");
+  return { status: response.status, body, contentType: response.headers.get("content-type") ?? "" };
+});
 
 handleIpc(
   "desktop:open-file",
